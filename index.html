@@ -220,6 +220,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .mf .two{gap:12px}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;padding:2px}
 #fc{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#fc button{min-height:70px;padding:6px 2px;font-size:13px;gap:3px;overflow-wrap:anywhere;hyphens:auto}#fc .bub{width:34px;height:34px}#fc .bub svg{width:17px;height:17px}
+.cutn{margin:-4px 0 0;font-size:14px;color:var(--ink);background:color-mix(in srgb,#e8a317 18%,var(--sf));border-radius:10px;padding:10px 12px}
 .ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.ptabs button{border:1px solid var(--line);background:var(--sf2);border-radius:99px;min-height:40px;padding:0 14px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px}.ptabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}.ptabs svg{width:16px;height:16px}
 .cgrid button{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:1px solid transparent;border-radius:12px;background:none;font-size:13px;font-weight:600;color:var(--ink);line-height:1.2;min-height:76px}
 .cgrid button:hover{background:var(--sf2)}
@@ -333,6 +334,7 @@ function norm(d){
  const o=blank();if(!d||typeof d!=='object')return o;
  
  o.sample=!!d.sample;
+ if(d.cut&&typeof d.cut.from==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.cut.from))o.cut={from:d.cut.from,by:String(d.cut.by||'').slice(0,80)};
  const str=(v,n)=>String(v??'').slice(0,n);
  if(Array.isArray(d.cats)&&d.cats.length){
   o.cats=d.cats.filter(c=>c&&c.id&&c.name&&c.type!=='inc'&&!c.kind).map(c=>{const r={id:str(c.id,40),name:str(c.name,40),type:c.type==='inc'?'inc':'exp',icon:ICONS.includes(c.icon)?c.icon:'receipt',color:col(c.color)};if(KINDS.includes(c.kind))r.kind=c.kind;if(c.wallet)r.wallet=str(c.wallet,40);if(c.parent)r.parent=str(c.parent,40);return r});
@@ -444,6 +446,10 @@ const spentIn=(w,rg)=>txs({noq:true,wallet:w,range:rg}).filter(t=>!t.excl&&!isTr
 function periodStats(w){const rg=range(),sp=spentIn(w,rg),t=today();const end=rg[1]<t?rg[1]:t;const days=ui.mode==='all'?Math.max(1,(pd(t)-pd((S.tx.map(x=>x.date).sort()[0])||t))/864e5+1):rg[0]>t?0:(pd(end)-pd(rg[0]))/864e5+1;let pr=rangeAt(-1),ongoing=rg[0]<=t&&t<=rg[1];if(pr&&ongoing){const e2=addDays(pr[0],Math.round((pd(t)-pd(rg[0]))/864e5));pr=[pr[0],e2<pr[1]?e2:pr[1]]}const prev=pr?spentIn(w,pr):null;return{sp,avg:days?sp/days:0,prev,ongoing}}
 function diffTxt(sp,prev){if(prev==null)return'—';if(!prev)return fm(0);const d=(sp-prev)/prev*100;return`${fm(prev)} <span class="${d>0?'exp':'inc'}" style="font-size:14px;white-space:nowrap">${d>0?'▲':'▼'} ${Math.abs(Math.round(d))}%</span>`}
 const prevLabel=()=>{const l=({month:'Mes anterior',week:'Semana anterior',year:'Año anterior'})[ui.mode]||'';if(!l)return'';const[a0,b0]=range(),t=today();return a0<=t&&t<=b0?l+' a la misma fecha':l};
+function cutInfo(){const c=S.cut;if(!c)return null;const t=today();if(t<c.from||t.slice(0,7)!==c.from.slice(0,7))return null;const a=pd(c.from),nx=ds(new Date(a.getFullYear(),a.getMonth()+1,1));return{from:c.from,next:nx,by:c.by}}
+function cutTarget(date){const c=cutInfo();if(!c||date<c.from||date.slice(0,7)!==c.from.slice(0,7))return null;return c.next}
+const dmy=d=>pad(pd(d).getDate())+'/'+pad(pd(d).getMonth()+1);
+const longD=d=>pd(d).getDate()+' de '+MES[pd(d).getMonth()];
 function dayName(d){const t=today();if(d===t)return'Hoy';if(d===addDays(t,-1))return'Ayer';if(d===addDays(t,1))return'Mañana';return cap(DIA[pd(d).getDay()])}
 const people=()=>[...new Set(S.tx.map(t=>t.with).filter(Boolean))].sort();
 
@@ -598,8 +604,12 @@ function vDebts(){
  <div><div class="bar"><h2 style="margin:0">Lo que me deben</h2><button class="btn sm" data-act="newdebt" data-k="c-loan">${ico('plus')}Presté dinero</button></div>${lent.length?lent.map(n=>card(n,P[n].lent,P[n].got,'lent')).join(''):'<p class="mut">Nadie te debe dinero.</p>'}</div></div>`}
 
 const CURS=[['CLP','Peso chileno'],['ARS','Peso argentino'],['MXN','Peso mexicano'],['COP','Peso colombiano'],['PEN','Sol peruano'],['UYU','Peso uruguayo'],['BOB','Boliviano'],['PYG','Guaraní'],['USD','Dólar estadounidense'],['EUR','Euro'],['GTQ','Quetzal'],['BRL','Real brasileño']];
+function cutHtml(){const c=cutInfo();
+ if(c)return`<div class="card pad"><h2>Cierre de mes</h2><p style="margin:0">Mes cerrado desde el <b>${esc(longD(c.from))}</b>: los gastos nuevos con fecha desde ese día se registran el <b>${esc(longD(c.next))}</b>. Se desactiva solo ese día.</p>${c.by?`<p class="mut" style="font-size:13px;margin:6px 0 0">Activado por ${esc(c.by)}.</p>`:''}<div class="row2" style="margin-top:12px"><button class="btn sm" data-act="cut-off">Desactivar</button></div></div>`;
+ const t=today(),a=pd(t),nx=ds(new Date(a.getFullYear(),a.getMonth()+1,1));
+ return`<div class="card pad"><h2>Cierre de mes</h2><p class="mut" style="font-size:14px;margin-top:0">Cuando tu presupuesto del mes termine, toca el botón: desde hoy, los gastos nuevos se registrarán el ${esc(longD(nx))}, con la fecha real en la nota.</p><button class="btn sm pri" data-act="cut-on">Cerrar el mes desde hoy</button></div>`}
 function vSettings(){
- return`<div class="set">${typeof shareHtml==='function'?shareHtml():''}
+ return`<div class="set">${cutHtml()}${typeof shareHtml==='function'?shareHtml():''}
  <div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p class="mut" style="font-size:14px;margin:6px 0 0">Tus datos se guardan en tu cuenta (Firebase de Google) y no quedan en el teléfono: entra con la misma cuenta desde cualquier dispositivo. Solo tú puedes leerlos.</p><p style="margin:10px 0 0"><span class="mut" id="whoami"></span> <button class="btn sm" data-act="logout">Cerrar sesión</button></p></div>
  <div class="card pad"><h2>Empezar de nuevo</h2><div class="row2"><button class="btn sm" data-act="sample">Cargar datos de ejemplo</button><button class="btn sm danger" data-act="wipe">Borrar todos mis datos</button></div></div></div>`}
 
@@ -636,7 +646,7 @@ function openTx(t,preset){
  <label><span>Billetera</span><select id="fw">${walletOpts(d.wallet)}</select></label>
  <label class="big"><span>Monto</span><input id="fa" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="0" value="${esc(amtStr)}" autofocus></label>
  <div class="fl"><span>Categoría</span><div class="ptabs" id="fpt"></div><div class="cgrid" id="fc"></div></div>
- <label><span>Fecha</span><input type="date" id="fd" value="${esc(d.date)}"></label>
+ <label><span>Fecha</span><input type="date" id="fd" value="${esc(d.date)}"></label>${isNew?'<p class="cutn" id="fcut" hidden></p>':''}
  <label><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}" placeholder="Ej.: almuerzo con el equipo"></label>
  <p class="err" id="ferr"></p>
  <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}Eliminar</button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
@@ -650,6 +660,8 @@ function openTx(t,preset){
    dl.querySelector('#fc').innerHTML=(G.cs.length?'':(G.p&&G.pin?tile(G.p,'cgp'):''))+G.cs.map(c=>tile(c)).join('');
   };
   drawCats();
+  const cutEl=dl.querySelector('#fcut'),showCut=()=>{if(!cutEl)return;const tg=cutTarget(dl.querySelector('#fd').value),c=cutInfo();cutEl.hidden=!tg;if(tg)cutEl.innerHTML=`Mes cerrado desde el ${esc(longD(c.from))}: este gasto se registrará el <b>${esc(longD(tg))}</b> (la fecha real queda en la nota).`};
+  showCut();dl.querySelector('#fd').addEventListener('change',showCut);dl.querySelector('#fd').addEventListener('input',showCut);
   dl.querySelector('#fw').onchange=()=>{pg=null;drawCats()};
   dl.querySelector('#fpt').onclick=e=>{const b=e.target.closest('button');if(b){pg=b.dataset.g;drawCats()}};
   dl.querySelector('#fc').onclick=e=>{const b=e.target.closest('button');if(b){d.cat=b.dataset.id;dl.querySelectorAll('#fc button').forEach(x=>x.classList.toggle('on',x===b));const act=dl.querySelector('.act');setTimeout(()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();dl.scrollTo({top:dl.scrollHeight,behavior:'smooth'});act&&act.scrollIntoView({behavior:'smooth',block:'end'})},60)}};
@@ -659,8 +671,9 @@ function openTx(t,preset){
    if(!(amount>0))return err.textContent='Escribe un monto mayor que cero.';
    if(!d.cat)return err.textContent='Elige una categoría.';
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return err.textContent='Elige una fecha.';
-   const old=S.tx.find(x=>x.id===d.id);const n={...d,amount,date,wallet:w,note:dl.querySelector('#fn').value.trim(),with:who,excl:!!d.excl};
-   S.tx=S.tx.filter(x=>x.id!==d.id).concat(n);closeM();commit([date,old&&old.date]);toast(isNew?'Gasto guardado':'Cambios guardados')}
+   let fdate=date,fnote=dl.querySelector('#fn').value.trim();const tg=isNew&&cutTarget(date);if(tg){fdate=tg;fnote=(fnote?fnote+' · ':'')+'comprado el '+dmy(date)}
+   const old=S.tx.find(x=>x.id===d.id);const n={...d,amount,date:fdate,wallet:w,note:fnote.slice(0,120),with:who,excl:!!d.excl};
+   S.tx=S.tx.filter(x=>x.id!==d.id).concat(n);closeM();commit([fdate,old&&old.date]);toast(isNew?(tg?'Gasto guardado el '+longD(tg):'Gasto guardado'):'Cambios guardados')}
  })}
 
 function openTransfer(tid){
@@ -838,6 +851,8 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   case'acc-ok':accApprove(b.dataset.uid,b.dataset.email);break;
   case'acc-no':accReject(b.dataset.uid);break;
   case'acc-del':accRemove(b.dataset.email);break;
+  case'cut-on':{const t=today(),a=pd(t),nx=ds(new Date(a.getFullYear(),a.getMonth()+1,1));confirmBox('¿Cerrar '+MES[a.getMonth()]+' desde hoy?','Los gastos nuevos con fecha desde hoy se registrarán el '+esc(longD(nx))+'. Los gastos atrasados con fecha anterior quedan en '+MES[a.getMonth()]+'.','Cerrar el mes',()=>{S.cut={from:t,by:(typeof fbUser!=='undefined'&&fbUser&&fbUser.email)||''};commit([]);toast('Mes cerrado: los gastos nuevos irán al '+longD(nx))});break}
+  case'cut-off':S.cut=null;delete S.cut;commit([]);toast('Cierre de mes desactivado');break;
   case'acc-add':{const v=($('#accEmail')||{}).value||'';accAdd(v);break}
   case'copy':{const ta=$('#exp');navigator.clipboard.writeText(ta.value).then(()=>toast('Respaldo copiado'),()=>{ta.select();toast('Selecciona y copia el texto manualmente')});break}
   case'import':{const v=$('#imp').value.trim();let o;try{o=JSON.parse(v)}catch(_){$('#impErr').textContent='Ese texto no es un respaldo válido.';break}
@@ -860,7 +875,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205143537';
+const BUILD='20261205145148';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
