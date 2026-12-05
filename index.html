@@ -169,6 +169,10 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .gauge svg{width:100%;height:auto}
 .bud{padding:16px 18px;display:grid;gap:10px;width:100%;text-align:left;background:var(--sf);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);margin-bottom:12px}
 .bud:hover{border-color:var(--pri)}
+.bsum{margin-bottom:14px}.bg{position:relative;max-width:340px;margin:0 auto}.bg svg{width:100%;height:auto;display:block}.bgc{position:absolute;inset:auto 0 6% 0;text-align:center}.bgc small{display:block;color:var(--mut);font-size:14px}.bgc b{font-size:clamp(28px,8vw,40px);font-variant-numeric:tabular-nums;white-space:nowrap}.inc2{color:var(--pri)}
+.bstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;margin-top:12px}.bstats>div+div{border-left:1px solid var(--line)}.bstats b{display:block;font-size:clamp(14px,4.2vw,18px);white-space:nowrap;font-variant-numeric:tabular-nums}.bstats small{color:var(--mut);font-size:13px;line-height:1.25;display:block}
+.bgroup{padding:4px 0;margin-bottom:12px;overflow:hidden}.brow{display:grid;gap:10px;width:100%;text-align:left;background:none;border:0;padding:14px 18px}.brow:hover{background:var(--sf2)}.brow+.brow{border-top:1px solid var(--line)}.brow.kid{padding-left:34px;position:relative}.brow.kid::before{content:"";position:absolute;left:22px;top:0;bottom:50%;border-left:2px solid var(--line);border-bottom:2px solid var(--line);width:8px}
+.br{text-align:right}.br b{display:block;font-variant-numeric:tabular-nums;white-space:nowrap}.br small{color:var(--mut);font-size:13px;white-space:nowrap}.track>i.warn{background:#e8890c}
 .bh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
 .bh b{display:block}.bh small{color:var(--mut);font-size:13px}
 .track{position:relative;height:10px;border-radius:99px;background:var(--sf2);overflow:visible}
@@ -500,24 +504,45 @@ function budCats(b){if(!b.cats.length)return null;if(b.cats[0]!==REST)return exp
 function budSpent(b){const[s0,e0]=budRange(b),cs=budCats(b),ex=exW();return S.tx.filter(x=>x.date>=s0&&x.date<=e0&&!x.excl&&!isTr(x)&&catById(x.cat).type==='exp'&&inW(b.wallet,x,ex)&&(!cs||cs.has(x.cat))).reduce((t,x)=>t+x.amount,0)}
 function budLabel(b){if(b.name)return b.name;if(!b.cats.length)return'Todos los gastos';if(b.cats[0]===REST)return'Varios';return b.cats.map(id=>catById(id).name).join(', ')}
 function budSub(b){const w=b.wallet==='all'?'':walById(b.wallet).name;let c='';if(!b.cats.length)c='Todas las categorías';else if(b.cats[0]===REST)c=budCats(b).size+' categorías sin otro presupuesto';else if(b.name||b.cats.length>1)c=b.cats.map(id=>catById(id).name).join(', ');return[c,w].filter(Boolean).join(' · ')}
+function budTree(rows){rows.forEach(r=>{r.cov=budCats(r.b);r.kids=[];r.par=null});
+ rows.forEach(r=>{let best=null;rows.forEach(o=>{if(o===r||o.b.period!==r.b.period)return;const sup=o.cov===null?r.cov!==null:(r.cov&&o.cov.size>r.cov.size&&[...r.cov].every(x=>o.cov.has(x)));if(sup&&(!best||(best.cov===null?Infinity:best.cov.size)>(o.cov===null?Infinity:o.cov.size)))best=o});r.par=best});
+ rows.forEach(r=>{if(r.par)r.par.kids.push(r)});return rows.filter(r=>!r.par)}
+function budPeriod(pp){const[s0,e0]=budRange({period:pp}),t=today(),isCur=t>=s0&&t<=e0,len=(pd(e0)-pd(s0))/864e5+1,el=(pd(t)-pd(s0))/864e5+.5;return{s0,e0,isCur,frac:isCur?el/len:t>e0?1:0,daysLeft:isCur?Math.round((pd(e0)-pd(t))/864e5):0}}
+function budIcon(b){const cs=b.cats.length===1&&b.cats[0]!==REST?catById(b.cats[0]):null;return cs?bub(cs.icon,cs.color,cs.name):bub(b.cats[0]===REST?'sparkles':b.cats.length?'tags':'wallet','#18924d',budLabel(b))}
 function vBudget(){
  const a=pd(ui.anchor),t=today(),yr=a.getFullYear();
- if(!S.budgets.length)return`<h1>Presupuesto de ${MES[a.getMonth()]}</h1>`+emptyBox('Ponle un techo a tus gastos','Crea presupuestos mensuales o anuales, por categoría o agrupando varias, y mira cuánto te queda.',`<button class="btn pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button>`);
- const per=pp=>{const b={period:pp},[s0,e0]=budRange(b),isCur=t>=s0&&t<=e0,len=(pd(e0)-pd(s0))/864e5+1,el=(pd(t)-pd(s0))/864e5+.5;return{s0,e0,isCur,frac:isCur?el/len:t>e0?1:0,daysLeft:isCur?Math.round(len-el+.5):0}};
- const P={month:per('month'),year:per('year')};
- const rows=S.budgets.map(b=>({b,sp:budSpent(b)}));
- const item=({b,sp})=>{const q=P[b.period],r=sp/b.amount,left=b.amount-sp,cs=b.cats.length===1&&b.cats[0]!==REST?catById(b.cats[0]):null,ic=cs?bub(cs.icon,cs.color,cs.name):bub(b.cats[0]===REST?'sparkles':b.cats.length?'tags':'wallet','#18924d',budLabel(b));
-  return`<button class="bud" data-act="budget" data-id="${esc(b.id)}"><div class="bh">${ic}<span><b>${esc(budLabel(b))}</b><small>${esc(budSub(b))}</small></span><span class="amt">${fm(b.amount)}</span></div><div class="track"><i class="${r>1?'over':q.isCur&&r>q.frac+.1?'warn':''}" style="width:${Math.min(r,1)*100}%"></i>${q.isCur?`<u style="left:${q.frac*100}%" title="Hoy"></u>`:''}</div><div class="bf"><span>Gastado <b>${fm(sp)}</b></span><span>${left>=0?'Quedan <b>'+fm(left)+'</b>':'<b class="exp">Excedido por '+fm(-left)+'</b>'}</span>${q.isCur&&left>0&&b.period==='month'?`<span>Puedes gastar <b>${fm(left/q.daysLeft)}</b> al día</span>`:''}</div></button>`};
- const section=(pp,title)=>{const rs=rows.filter(r=>r.b.period===pp);if(!rs.length)return'';const groups=[];rs.forEach(r=>{const g=r.b.group||'';let G=groups.find(x=>x.g===g);if(!G)groups.push(G={g,rs:[]});G.rs.push(r)});
-  const lim=rs.reduce((x,r)=>x+r.b.amount,0),sp=rs.reduce((x,r)=>x+r.sp,0);
-  return`<div class="bar"><h2 style="margin:0">${title}</h2><span class="mut" style="font-size:14px">${fm(sp)} de ${fm(lim)}</span></div>`+groups.map(G=>{const gl=G.rs.reduce((x,r)=>x+r.b.amount,0),gs=G.rs.reduce((x,r)=>x+r.sp,0);return(G.g?`<div class="bf" style="margin:14px 2px 8px;font-size:15px"><b style="font-size:16px">${esc(G.g)}</b><span>${fm(gs)} de <b>${fm(gl)}</b></span></div>`:'')+G.rs.map(item).join('')}).join('')};
- const mr=rows.filter(r=>r.b.period==='month'),T={lim:mr.reduce((x,r)=>x+r.b.amount,0),sp:mr.reduce((x,r)=>x+r.sp,0)},q=P.month;
- let head='';
- if(mr.length){const p=Math.min(T.sp/T.lim,1),R=80,C=Math.PI*R,over=T.sp>T.lim;
-  const gauge=`<svg viewBox="0 0 200 118" role="img" aria-label="Gastado ${Math.round(T.sp/T.lim*100)} por ciento"><path d="M20 105a80 80 0 0 1 160 0" fill="none" stroke="var(--sf2)" stroke-width="18" stroke-linecap="round"/><path d="M20 105a80 80 0 0 1 160 0" fill="none" stroke="${over?'var(--exp)':'var(--pri)'}" stroke-width="18" stroke-linecap="round" stroke-dasharray="${p*C} ${C}"/>${q.isCur?`<line x1="${100-Math.cos(Math.PI*q.frac)*64}" y1="${105-Math.sin(Math.PI*q.frac)*64}" x2="${100-Math.cos(Math.PI*q.frac)*96}" y2="${105-Math.sin(Math.PI*q.frac)*96}" stroke="var(--ink)" stroke-width="2.5" opacity=".55"/>`:''}<text x="100" y="86" text-anchor="middle" font-size="26" font-weight="800" fill="currentColor" font-family="Archivo,system-ui,sans-serif">${Math.round(T.sp/T.lim*100)}%</text><text x="100" y="104" text-anchor="middle" font-size="11" fill="var(--mut)" font-family="Archivo,system-ui,sans-serif">gastado</text></svg>`;
-  head=`<div class="card pad gauge" style="margin-bottom:6px">${gauge}<div><div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><div><small class="mut">Total mensual</small><b style="display:block;font-size:22px">${fm(T.lim)}</b></div><div><small class="mut">Gastado</small><b style="display:block;font-size:22px" class="${over?'exp':''}">${fm(T.sp)}</b></div><div><small class="mut">${over?'Excedido':'Disponible'}</small><b style="display:block;font-size:22px" class="${over?'exp':'inc'}">${fm(Math.abs(T.lim-T.sp))}</b></div></div><p class="mut" style="font-size:14px;margin:12px 0 0">${q.isCur?`Quedan ${q.daysLeft} día${q.daysLeft===1?'':'s'} del mes. La raya oscura marca cuánto del período ya pasó: si la barra la supera, vas gastando más rápido de lo previsto.`:t>q.e0?'Este mes ya terminó.':'Este mes aún no empieza.'}</p></div></div>`}
- return`<h1>Presupuesto de ${MES[a.getMonth()]} ${yr}</h1>${head}${section('month','Mensuales')}${section('year','Anuales '+yr)}
- <div class="bar" style="margin-top:22px"><span></span><button class="btn sm" data-act="newbudget">${ico('plus')}Nuevo presupuesto</button></div>`}
+ if(!S.budgets.length)return`<h1>Presupuesto de ${MES[a.getMonth()]}</h1>`+emptyBox('Ponle un techo a tus gastos','Crea presupuestos mensuales o anuales, por categoría padre o por subcategoría, y mira cuánto te queda.',`<button class="btn pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button>`);
+ const order=S.wallets.map(w=>w.id).concat('all'),wids=[...new Set(S.budgets.map(b=>b.wallet))].sort((x,y)=>order.indexOf(x)-order.indexOf(y));
+ if(!wids.includes(ui.budW))ui.budW=ui.wallet!=='all'&&wids.includes(ui.wallet)?ui.wallet:wids[0];
+ const wname=w=>w==='all'?'Todas':walById(w).name;
+ const tabs=wids.length>1?`<div class="seg" style="margin-bottom:14px">${wids.map(w=>`<button class="${ui.budW===w?'on':''}" data-act="budw" data-v="${esc(w)}">${esc(wname(w))}</button>`).join('')}</div>`:'';
+ const bs=S.budgets.filter(b=>b.wallet===ui.budW);
+ const row=(r,kid)=>{const q=budPeriod(r.b.period),ratio=r.sp/r.b.amount,left=r.b.amount-r.sp;
+  return`<button class="brow${kid?' kid':''}" data-act="budview" data-id="${esc(r.b.id)}"><div class="bh">${budIcon(r.b)}<span><b>${esc(budLabel(r.b))}</b>${r.b.name&&r.b.cats.length===1&&r.b.cats[0]!==REST?'':`<small>${esc(budSub(r.b))}</small>`}</span><span class="br"><b>${fm(r.b.amount)}</b><small class="${left<0?'exp':''}">${left>=0?'Quedan '+fm(left):'Excedido '+fm(-left)}</small></span></div><div class="track"><i class="${ratio>1?'over':q.isCur&&ratio>q.frac?'warn':''}" style="width:${Math.min(ratio,1)*100}%"></i>${q.isCur?`<u style="left:${q.frac*100}%"></u>`:''}</div></button>`};
+ const section=pp=>{const rs=bs.filter(b=>b.period===pp).map(b=>({b,sp:budSpent(b)}));if(!rs.length)return'';const top=budTree(rs),q=budPeriod(pp);
+  const lim=top.reduce((x,r)=>x+r.b.amount,0),sp=top.reduce((x,r)=>x+r.sp,0),left=lim-sp,p=Math.min(sp/lim,1),C=Math.PI*80,over=sp>lim;
+  const gauge=`<svg viewBox="0 0 200 112" role="img" aria-label="Gastado ${Math.round(sp/lim*100)} por ciento"><path d="M20 102a80 80 0 0 1 160 0" fill="none" stroke="var(--sf2)" stroke-width="12" stroke-linecap="round"/><path d="M20 102a80 80 0 0 1 160 0" fill="none" stroke="${over?'var(--exp)':'var(--pri)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${p*C} ${C}"/>${p>0&&p<1?`<circle cx="${100-Math.cos(Math.PI*p)*80}" cy="${102-Math.sin(Math.PI*p)*80}" r="6" fill="var(--sf)" stroke="${over?'var(--exp)':'var(--pri)'}" stroke-width="3"/>`:''}</svg>`;
+  return`<div class="card pad bsum"><div class="bg">${gauge}<div class="bgc"><small>${over?'Te excediste en':'Cantidad que puedes gastar'}</small><b class="${over?'exp':'inc2'}">${fm(Math.abs(left))}</b></div></div>
+  <div class="bstats"><div><b>${fm(lim)}</b><small>Presupuesto total</small></div><div><b>${fm(sp)}</b><small>Total gastado</small></div><div><b>${q.isCur?q.daysLeft+' día'+(q.daysLeft===1?'':'s'):'—'}</b><small>${pp==='year'?'Fin de año':'Fin de mes'}</small></div></div>
+  <div style="text-align:center;margin-top:12px"><button class="btn sm pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button></div></div>
+  ${top.map(r=>`<div class="card bgroup">${row(r)}${r.kids.map(k=>row(k,true)).join('')}</div>`).join('')}`};
+ const per=pp=>pp==='year'?'Este año · '+yr:'Este mes · '+MES[a.getMonth()]+' '+yr;
+ const ps=['month','year'].filter(pp=>bs.some(b=>b.period===pp));
+ return`<h1>Presupuestos</h1>${tabs}${ps.map(pp=>(ps.length>1?`<h2 style="margin:18px 0 10px">${per(pp)}</h2>`:`<p class="mut" style="margin:-6px 0 12px">${per(pp)}</p>`)+section(pp)).join('')}
+ <p class="mut" style="font-size:13px;margin-top:14px">El total suma solo los presupuestos de primer nivel; los que van dentro de otro (por ejemplo, Supermercado dentro de FIJOS) se muestran anidados y no se suman dos veces. La raya en cada barra marca cuánto del período ya pasó.</p>`}
+function openBudgetView(b){
+ const[s0,e0]=budRange(b),cs=budCats(b),ex=exW(),q=budPeriod(b.period);
+ const m={};S.tx.forEach(x=>{if(x.date>=s0&&x.date<=e0&&!x.excl&&!isTr(x)&&catById(x.cat).type==='exp'&&inW(b.wallet,x,ex)&&(!cs||cs.has(x.cat)))m[x.cat]=(m[x.cat]||0)+x.amount});
+ const rows=Object.entries(m).sort((x,y)=>y[1]-x[1]),sp=rows.reduce((x,r)=>x+r[1],0),left=b.amount-sp;
+ const per=b.period==='year'?'Año '+s0.slice(0,4):cap(MES[+s0.slice(5,7)-1])+' '+s0.slice(0,4);
+ modal(`<div class="mf"><div class="bh">${budIcon(b)}<span><h2>${esc(budLabel(b))}</h2><small class="mut">${esc(per)}${b.wallet!=='all'?' · '+esc(walById(b.wallet).name):''}</small></span><span></span></div>
+ <div class="bstats" style="margin:4px 0"><div><b>${fm(b.amount)}</b><small>Presupuesto</small></div><div><b>${fm(sp)}</b><small>Gastado</small></div><div><b class="${left<0?'exp':''}">${fm(Math.abs(left))}</b><small>${left<0?'Excedido':'Quedan'}</small></div></div>
+ ${q.isCur&&left>0&&b.period==='month'&&q.daysLeft>0?`<p class="mut" style="margin:0;font-size:14px">Puedes gastar ${fm(left/q.daysLeft)} al día durante los ${q.daysLeft} días que quedan.</p>`:''}
+ <div class="fl"><span>Gastado por categoría</span></div>
+ <ul class="cl">${rows.length?rows.map(([id,v])=>{const c=catById(id);return`<li><button data-bc="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/(sp||1)*100)}%</em></span><b>${fm(v)}</b></button></li>`}).join(''):'<li class="mut" style="padding:8px 4px">Aún no hay gastos en este período.</li>'}</ul>
+ <div class="act"><span class="sp"></span><button type="button" class="btn ghost" data-close>Cerrar</button><button type="button" class="btn" id="bedit">${ico('pencil')}Editar</button></div></div>`,dl=>{
+  dl.querySelector('#bedit').onclick=()=>{closeM();openBudget(b)};
+  dl.querySelectorAll('[data-bc]').forEach(x=>x.onclick=()=>{closeM();ui.catF=x.dataset.bc;ui.q='';$('#q').value='';if(b.wallet!=='all')ui.wallet=b.wallet;ui.mode=b.period==='year'?'year':'month';location.hash='transacciones';render()})})}
 function vWallets(){
  const cnt=id=>S.tx.filter(t=>t.wallet===id).length;
  const mr=(()=>{const a=pd(today());return[ds(new Date(a.getFullYear(),a.getMonth(),1)),ds(new Date(a.getFullYear(),a.getMonth()+1,0))]})();
@@ -661,14 +686,14 @@ function openCat(c){
    o.name=name;const cw=dl.querySelector('#cw').value,cg=hasKids?'':dl.querySelector('#cgp').value;if(cw)o.wallet=cw;else delete o.wallet;if(cg){if(catById(cg).type!==o.type)return dl.querySelector('#ferr').textContent='La categoría padre debe ser del mismo tipo (gasto o ingreso).';o.parent=cg}else delete o.parent;const i=S.cats.findIndex(x=>x.id===o.id);i<0?S.cats.push(o):S.cats[i]=o;closeM();commit(true);toast('Categoría guardada')}})}
 
 function openBudget(b){
- const isNew=!b,o=b?{...b,cats:[...b.cats]}:{id:uid(),name:'',cats:[],wallet:'all',amount:'',period:'month',group:''};
+ const isNew=!b,o=b?{...b,cats:[...b.cats]}:{id:uid(),name:'',cats:[],wallet:ui.budW||'all',amount:'',period:'month',group:''};
  let mode=!o.cats.length?'all':o.cats[0]===REST?'rest':'pick';const sel=new Set(mode==='pick'?o.cats:[]);
  const groups=[...new Set(S.budgets.map(x=>x.group).filter(Boolean))];
  const ecats=S.cats.filter(c=>!c.kind&&c.type==='exp'&&c.id!=='c-adj-out');
  modal(`<form class="mf" id="f" novalidate><h2>${isNew?'Nuevo presupuesto':'Editar presupuesto'}</h2>
  <div class="seg" id="bp"><button type="button" data-v="month">Mensual</button><button type="button" data-v="year">Anual</button></div>
  <label class="big"><span id="bal">Límite</span><input id="ba" inputmode="decimal" value="${esc(String(o.amount).replace('.',','))}" placeholder="0" autofocus></label>
- <div class="two"><label><span>Nombre (opcional)</span><input id="bn" maxlength="40" value="${esc(o.name)}" placeholder="Ej.: Varios"></label><label><span>Grupo (opcional)</span><input id="bg" maxlength="40" list="bgl" value="${esc(o.group)}" placeholder="Ej.: Tarjeta"></label></div><datalist id="bgl">${groups.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
+ <label><span>Nombre (opcional)</span><input id="bn" maxlength="40" value="${esc(o.name)}" placeholder="Si lo dejas vacío, usa el nombre de la categoría"></label>
  <label><span>Billetera</span><select id="bw"><option value="all">Todas (las que cuentan en el total)</option>${walletOpts(o.wallet)}</select></label>
  <div class="fl"><span>Qué gastos cuenta</span><div class="seg" id="bm"><button type="button" data-v="all">Todos</button><button type="button" data-v="pick">Elegir categorías</button><button type="button" data-v="rest">Lo que no tenga otro presupuesto</button></div></div>
  <div class="cgrid" id="bc" style="max-height:260px"></div>
@@ -687,7 +712,7 @@ function openBudget(b){
   const del=q('#fdel');if(del)del.onclick=()=>{const old={...b};S.budgets=S.budgets.filter(x=>x.id!==o.id);closeM();commit([]);toast('Presupuesto eliminado',()=>{S.budgets.push(old);commit([])})};
   q('#f').onsubmit=e=>{e.preventDefault();const a=parseAmt(q('#ba').value);if(!(a>0))return q('#ferr').textContent='Escribe un límite mayor que cero.';
    if(mode==='pick'&&!sel.size)return q('#ferr').textContent='Elige al menos una categoría.';
-   Object.assign(o,{amount:a,name:q('#bn').value.trim(),group:q('#bg').value.trim(),wallet:q('#bw').value,cats:mode==='all'?[]:mode==='rest'?[REST]:[...sel]});
+   Object.assign(o,{amount:a,name:q('#bn').value.trim(),wallet:q('#bw').value,cats:mode==='all'?[]:mode==='rest'?[REST]:[...sel]});
    const i=S.budgets.findIndex(x=>x.id===o.id);i<0?S.budgets.push(o):S.budgets[i]=o;closeM();commit([]);toast('Presupuesto guardado')}})}
 
 /* ---------- datos de ejemplo ---------- */
@@ -774,6 +799,8 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   case'transfer':openTransfer();break;
   case'newbudget':openBudget();break;
   case'budget':openBudget(S.budgets.find(x=>x.id===id));break;
+  case'budview':openBudgetView(S.budgets.find(x=>x.id===id));break;
+  case'budw':ui.budW=b.dataset.v;render();break;
   case'cattab':ui.catTab=b.dataset.v;render();break;
   case'catwal':ui.catWal=b.dataset.v;render();break;
   case'reppar':ui.repPar=b.dataset.v==='1';render();break;
@@ -806,7 +833,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205131257';
+const BUILD='20261205131920';
 let fbAuth=null,fbUser=null,unsub=null;
 function gate(show,msg){$('#gate').hidden=!show;if(msg!==undefined)$('#gmsg').textContent=msg}
 function fbErr(e){const c=(e&&e.code)||'';return({'auth/invalid-email':'Ese correo no es válido.','auth/missing-password':'Escribe tu contraseña.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/email-already-in-use':'Ya existe una cuenta con ese correo: entra con él.','auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'No hay una cuenta con ese correo.','auth/too-many-requests':'Demasiados intentos. Espera un momento.','auth/popup-blocked':'El navegador bloqueó la ventana de Google. Prueba con correo y contraseña.','auth/popup-closed-by-user':'Cerraste la ventana de Google antes de terminar.','auth/unauthorized-domain':'Este sitio aún no está autorizado en Firebase.','auth/network-request-failed':'Sin conexión a internet.'})[c]||'No se pudo entrar ('+c+').'}
