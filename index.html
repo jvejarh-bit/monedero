@@ -334,7 +334,9 @@ function norm(d){
  const o=blank();if(!d||typeof d!=='object')return o;
  
  o.sample=!!d.sample;
- if(d.cut&&typeof d.cut.from==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.cut.from))o.cut={from:d.cut.from,by:String(d.cut.by||'').slice(0,80)};
+ o.cuts={};const okd=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
+ if(d.cuts&&typeof d.cuts==='object')Object.entries(d.cuts).forEach(([m,v])=>{if(/^\d{4}-\d{2}$/.test(m)&&okd(v)&&v.slice(0,7)===m)o.cuts[m]=v});
+ if(d.cut&&okd(d.cut.from)&&!o.cuts[d.cut.from.slice(0,7)])o.cuts[d.cut.from.slice(0,7)]=d.cut.from;
  const str=(v,n)=>String(v??'').slice(0,n);
  if(Array.isArray(d.cats)&&d.cats.length){
   o.cats=d.cats.filter(c=>c&&c.id&&c.name&&c.type!=='inc'&&!c.kind).map(c=>{const r={id:str(c.id,40),name:str(c.name,40),type:c.type==='inc'?'inc':'exp',icon:ICONS.includes(c.icon)?c.icon:'receipt',color:col(c.color)};if(KINDS.includes(c.kind))r.kind=c.kind;if(c.wallet)r.wallet=str(c.wallet,40);if(c.parent)r.parent=str(c.parent,40);return r});
@@ -446,10 +448,14 @@ const spentIn=(w,rg)=>txs({noq:true,wallet:w,range:rg}).filter(t=>!t.excl&&!isTr
 function periodStats(w){const rg=range(),sp=spentIn(w,rg),t=today();const end=rg[1]<t?rg[1]:t;const days=ui.mode==='all'?Math.max(1,(pd(t)-pd((S.tx.map(x=>x.date).sort()[0])||t))/864e5+1):rg[0]>t?0:(pd(end)-pd(rg[0]))/864e5+1;let pr=rangeAt(-1),ongoing=rg[0]<=t&&t<=rg[1];if(pr&&ongoing){const e2=addDays(pr[0],Math.round((pd(t)-pd(rg[0]))/864e5));pr=[pr[0],e2<pr[1]?e2:pr[1]]}const prev=pr?spentIn(w,pr):null;return{sp,avg:days?sp/days:0,prev,ongoing}}
 function diffTxt(sp,prev){if(prev==null)return'—';if(!prev)return fm(0);const d=(sp-prev)/prev*100;return`${fm(prev)} <span class="${d>0?'exp':'inc'}" style="font-size:14px;white-space:nowrap">${d>0?'▲':'▼'} ${Math.abs(Math.round(d))}%</span>`}
 const prevLabel=()=>{const l=({month:'Mes anterior',week:'Semana anterior',year:'Año anterior'})[ui.mode]||'';if(!l)return'';const[a0,b0]=range(),t=today();return a0<=t&&t<=b0?l+' a la misma fecha':l};
+const nextM=m=>{const d=new Date(+m.slice(0,4),+m.slice(5,7),1);return ds(d).slice(0,7)};
+const prevM=m=>{const d=new Date(+m.slice(0,4),+m.slice(5,7)-2,1);return ds(d).slice(0,7)};
+const cutsMap=()=>S.cuts||{};
+function cutInfo(){const t=today(),m=t.slice(0,7),f=cutsMap()[m];if(!f||t<f)return null;return{from:f,next:nextM(m)+'-01'}}
+function cutTarget(date){const m=date.slice(0,7),f=cutsMap()[m];if(!f||date<f)return null;return nextM(m)+'-01'}
 const curMonth=()=>{const c=cutInfo();return c?c.next.slice(0,7):today().slice(0,7)};
 const curAnchor=()=>{const c=cutInfo();return c?c.next:today()};
-function cutInfo(){const c=S.cut;if(!c)return null;const t=today();if(t<c.from||t.slice(0,7)!==c.from.slice(0,7))return null;const a=pd(c.from),nx=ds(new Date(a.getFullYear(),a.getMonth()+1,1));return{from:c.from,next:nx,by:c.by}}
-function cutTarget(date){const c=cutInfo();if(!c||date<c.from||date.slice(0,7)!==c.from.slice(0,7))return null;return c.next}
+function budSpan(m){const c=cutsMap(),st=c[prevM(m)]||(m+'-01'),last=ds(new Date(+m.slice(0,4),+m.slice(5,7),0)),en=c[m]?addDays(c[m],-1):last;return[st,en]}
 const dmy=d=>pad(pd(d).getDate())+'/'+pad(pd(d).getMonth()+1);
 const longD=d=>pd(d).getDate()+' de '+MES[pd(d).getMonth()];
 function dayName(d){const t=today();if(d===t)return'Hoy';if(d===addDays(t,-1))return'Ayer';if(d===addDays(t,1))return'Mañana';return cap(DIA[pd(d).getDay()])}
@@ -542,7 +548,7 @@ function budTree(rows){rows.forEach(r=>{r.cov=budCats(r.b);r.kids=[];r.par=null}
  rows.forEach(r=>{if(r.par)r.par.kids.push(r)});return rows.filter(r=>!r.par)}
 function budPeriod(pp){const[s0,e0]=budRange({period:pp}),t=today();
  if(pp==='year'){const y=+s0.slice(0,4),ye=y+'-12-31',ref=t<s0?null:t<=e0?t:e0,len=(pd(ye)-pd(s0))/864e5+1;return{s0,e0,isCur:!!ref,frac:ref?((pd(ref)-pd(s0))/864e5+.5)/len:0,daysLeft:ref?Math.round((pd(ye)-pd(ref))/864e5):0}}
- const c=cutInfo();if(c&&s0===c.next){const st=c.from,len=(pd(e0)-pd(st))/864e5+1,el=(pd(t)-pd(st))/864e5+.5;return{s0,e0,isCur:true,frac:el/len,daysLeft:Math.round((pd(e0)-pd(t))/864e5)}}
+ {const[st,en]=budSpan(s0.slice(0,7)),len=(pd(en)-pd(st))/864e5+1,cur=t>=st&&t<=en;return{s0,e0,isCur:cur,frac:cur?((pd(t)-pd(st))/864e5+.5)/len:t>en?1:0,daysLeft:cur?Math.round((pd(en)-pd(t))/864e5):0,end:en}}
  const isCur=t>=s0&&t<=e0,len=(pd(e0)-pd(s0))/864e5+1,el=(pd(t)-pd(s0))/864e5+.5;return{s0,e0,isCur,frac:isCur?el/len:t>e0?1:0,daysLeft:isCur?Math.round((pd(e0)-pd(t))/864e5):0}}
 function budIcon(b){if(b.cats.length>1&&b.cats[0]!==REST){const cc=b.cats.slice(0,3).map(catById);return`<span class="bstack">${cc.map(c=>bub(c.icon,c.color,c.name)).join('')}</span>`}const cs=b.cats.length===1&&b.cats[0]!==REST?catById(b.cats[0]):null;return cs?bub(cs.icon,cs.color,cs.name):bub(b.cats[0]===REST?'sparkles':b.cats.length?'tags':'wallet','#18924d',budLabel(b))}
 function vBudget(){
@@ -607,10 +613,15 @@ function vDebts(){
  <div><div class="bar"><h2 style="margin:0">Lo que me deben</h2><button class="btn sm" data-act="newdebt" data-k="c-loan">${ico('plus')}Presté dinero</button></div>${lent.length?lent.map(n=>card(n,P[n].lent,P[n].got,'lent')).join(''):'<p class="mut">Nadie te debe dinero.</p>'}</div></div>`}
 
 const CURS=[['CLP','Peso chileno'],['ARS','Peso argentino'],['MXN','Peso mexicano'],['COP','Peso colombiano'],['PEN','Sol peruano'],['UYU','Peso uruguayo'],['BOB','Boliviano'],['PYG','Guaraní'],['USD','Dólar estadounidense'],['EUR','Euro'],['GTQ','Quetzal'],['BRL','Real brasileño']];
-function cutHtml(){const c=cutInfo();
- if(c)return`<div class="card pad"><h2>Cierre de mes</h2><p style="margin:0">Mes cerrado desde el <b>${esc(longD(c.from))}</b>: los gastos nuevos con fecha desde ese día se registran el <b>${esc(longD(c.next))}</b>. Se desactiva solo ese día.</p>${c.by?`<p class="mut" style="font-size:13px;margin:6px 0 0">Activado por ${esc(c.by)}.</p>`:''}<div class="row2" style="margin-top:12px"><button class="btn sm" data-act="cut-off">Desactivar</button></div></div>`;
- const t=today(),a=pd(t),nx=ds(new Date(a.getFullYear(),a.getMonth()+1,1));
- return`<div class="card pad"><h2>Cierre de mes</h2><p class="mut" style="font-size:14px;margin-top:0">Cuando tu presupuesto del mes termine, toca el botón: desde hoy, los gastos nuevos se registrarán el ${esc(longD(nx))}, con la fecha real en la nota.</p><button class="btn sm pri" data-act="cut-on">Cerrar el mes desde hoy</button></div>`}
+function cutHtml(){const t=today(),m=t.slice(0,7),c=cutInfo(),cm=cutsMap();
+ const ups=Object.entries(cm).filter(([k])=>k>=m).sort((a,b)=>a[0].localeCompare(b[0]));
+ const st=c?`<p style="margin:0">${cap(MES[pd(t).getMonth()])} está <b>cerrado desde el ${esc(longD(c.from))}</b>: los gastos nuevos se registran el ${esc(longD(c.next))}.</p>`
+  :cm[m]?`<p style="margin:0">${cap(MES[pd(t).getMonth()])} cierra el <b>${esc(longD(cm[m]))}</b>: desde ese día los gastos se registran el ${esc(longD(nextM(m)+'-01'))}.</p>`
+  :`<p class="mut" style="font-size:14px;margin:0">Desde el día de cierre, los gastos nuevos se registran el día 1 del mes siguiente, con la fecha real en la nota.</p>`;
+ return`<div class="card pad"><h2>Cierre de mes</h2>${st}
+ ${ups.length?`<ul class="acl">${ups.map(([k,v])=>`<li><span><b>${cap(MES[+k.slice(5,7)-1])} ${k.slice(0,4)}</b><small>${v<=t?'Cerrado':'Cierra'} el ${esc(longD(v))}</small></span><button class="btn sm danger" data-act="cut-del" data-m="${esc(k)}">${v<=t?'Desactivar':'Quitar'}</button></li>`).join('')}</ul>`:''}
+ <div class="row2" style="margin-top:12px">${c?'':`<button class="btn sm pri" data-act="cut-on">Cerrar el mes desde hoy</button>`}</div>
+ <div class="fl" style="margin-top:14px"><span>Programar un cierre</span></div><div class="row2"><div class="mf" style="padding:0;flex:1 1 170px"><input type="date" id="cutDate" min="${esc(addDays(t,1))}"></div><button class="btn sm" data-act="cut-set">Programar</button></div></div>`}
 function vSettings(){
  return`<div class="set">${cutHtml()}${typeof shareHtml==='function'?shareHtml():''}
  <div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p class="mut" style="font-size:14px;margin:6px 0 0">Tus datos se guardan en tu cuenta (Firebase de Google) y no quedan en el teléfono: entra con la misma cuenta desde cualquier dispositivo. Solo tú puedes leerlos.</p><p style="margin:10px 0 0"><span class="mut" id="whoami"></span> <button class="btn sm" data-act="logout">Cerrar sesión</button></p></div>
@@ -664,7 +675,7 @@ function openTx(t,preset){
    dl.querySelector('#fc').innerHTML=(G.cs.length?'':(G.p&&G.pin?tile(G.p,'cgp'):''))+G.cs.map(c=>tile(c)).join('');
   };
   drawCats();
-  const cutEl=dl.querySelector('#fcut'),showCut=()=>{if(!cutEl)return;const tg=cutTarget(dl.querySelector('#fd').value),c=cutInfo();cutEl.hidden=!tg;if(tg)cutEl.innerHTML=`Mes cerrado desde el ${esc(longD(c.from))}: este gasto se registrará el <b>${esc(longD(tg))}</b> (la fecha real queda en la nota).`};
+  const cutEl=dl.querySelector('#fcut'),showCut=()=>{if(!cutEl)return;const fdv=dl.querySelector('#fd').value,tg=cutTarget(fdv),cf=tg&&cutsMap()[fdv.slice(0,7)];cutEl.hidden=!tg;if(tg)cutEl.innerHTML=`Mes cerrado desde el ${esc(longD(cf))}: este gasto se registrará el <b>${esc(longD(tg))}</b> (la fecha real queda en la nota).`};
   showCut();dl.querySelector('#fd').addEventListener('change',showCut);dl.querySelector('#fd').addEventListener('input',showCut);
   dl.querySelector('#fw').onchange=()=>{pg=null;drawCats()};
   dl.querySelector('#fpt').onclick=e=>{const b=e.target.closest('button');if(b){pg=b.dataset.g;drawCats()}};
@@ -855,8 +866,9 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   case'acc-ok':accApprove(b.dataset.uid,b.dataset.email);break;
   case'acc-no':accReject(b.dataset.uid);break;
   case'acc-del':accRemove(b.dataset.email);break;
-  case'cut-on':{const t=today(),a=pd(t),nx=ds(new Date(a.getFullYear(),a.getMonth()+1,1));confirmBox('¿Cerrar '+MES[a.getMonth()]+' desde hoy?','Los gastos nuevos con fecha desde hoy se registrarán el '+esc(longD(nx))+'. Los gastos atrasados con fecha anterior quedan en '+MES[a.getMonth()]+'.','Cerrar el mes',()=>{S.cut={from:t,by:(typeof fbUser!=='undefined'&&fbUser&&fbUser.email)||''};commit([]);toast('Mes cerrado: los gastos nuevos irán al '+longD(nx))});break}
-  case'cut-off':S.cut=null;delete S.cut;ui.anchor=today();commit([]);toast('Cierre de mes desactivado');break;
+  case'cut-on':{const t=today(),a=pd(t),nx=ds(new Date(a.getFullYear(),a.getMonth()+1,1));confirmBox('¿Cerrar '+MES[a.getMonth()]+' desde hoy?','Los gastos nuevos con fecha desde hoy se registrarán el '+esc(longD(nx))+'. Los gastos atrasados con fecha anterior quedan en '+MES[a.getMonth()]+'.','Cerrar el mes',()=>{S.cuts=S.cuts||{};S.cuts[t.slice(0,7)]=t;delete S.cut;ui.cutSeen=null;commit([]);toast('Mes cerrado: los gastos nuevos irán al '+longD(nx))});break}
+  case'cut-del':{const m=b.dataset.m;if(S.cuts)delete S.cuts[m];if(m===today().slice(0,7))ui.anchor=today();ui.cutSeen=null;commit([]);toast('Cierre quitado');break}
+  case'cut-set':{const v=($('#cutDate')||{}).value||'';if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||v<=today()){toast('Elige una fecha a partir de mañana');break}S.cuts=S.cuts||{};S.cuts[v.slice(0,7)]=v;commit([]);toast(cap(MES[pd(v).getMonth()])+' cerrará el '+longD(v));break}
   case'acc-add':{const v=($('#accEmail')||{}).value||'';accAdd(v);break}
   case'copy':{const ta=$('#exp');navigator.clipboard.writeText(ta.value).then(()=>toast('Respaldo copiado'),()=>{ta.select();toast('Selecciona y copia el texto manualmente')});break}
   case'import':{const v=$('#imp').value.trim();let o;try{o=JSON.parse(v)}catch(_){$('#impErr').textContent='Ese texto no es un respaldo válido.';break}
@@ -879,7 +891,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205145728';
+const BUILD='20261205150606';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
