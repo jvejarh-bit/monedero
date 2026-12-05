@@ -623,7 +623,7 @@ function cutHtml(){const t=today(),m=t.slice(0,7),c=cutInfo(),cm=cutsMap();
  <div class="row2" style="margin-top:12px">${c?'':`<button class="btn sm pri" data-act="cut-on">Cerrar el mes desde hoy</button>`}</div>
  <div class="fl" style="margin-top:14px"><span>Programar un cierre</span></div><div class="row2"><div class="mf" style="padding:0;flex:1 1 170px"><input type="date" id="cutDate" min="${esc(addDays(t,1))}"></div><button class="btn sm" data-act="cut-set">Programar</button></div></div>`}
 function vSettings(){
- return`<div class="set">${cutHtml()}${typeof shareHtml==='function'?shareHtml():''}
+ return`<div class="set">${cutHtml()}<div class="card pad"><h2>Versión de la app</h2><p style="margin:0" class="mut">Versión ${esc(BUILD.slice(6,8)+'/'+BUILD.slice(4,6)+' '+BUILD.slice(8,10)+':'+BUILD.slice(10,12))}</p><div class="row2" style="margin-top:10px"><button class="btn sm" data-act="upd">Buscar actualización</button></div></div>${typeof shareHtml==='function'?shareHtml():''}
  <div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p class="mut" style="font-size:14px;margin:6px 0 0">Tus datos se guardan en tu cuenta (Firebase de Google) y no quedan en el teléfono: entra con la misma cuenta desde cualquier dispositivo. Solo tú puedes leerlos.</p><p style="margin:10px 0 0"><span class="mut" id="whoami"></span> <button class="btn sm" data-act="logout">Cerrar sesión</button></p></div>
  <div class="card pad"><h2>Empezar de nuevo</h2><div class="row2"><button class="btn sm" data-act="sample">Cargar datos de ejemplo</button><button class="btn sm danger" data-act="wipe">Borrar todos mis datos</button></div></div></div>`}
 
@@ -868,6 +868,7 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   case'cut-on':{const t=today(),a=pd(t),nx=ds(new Date(a.getFullYear(),a.getMonth()+1,1));confirmBox('¿Cerrar '+MES[a.getMonth()]+' desde hoy?','Los gastos nuevos con fecha desde hoy se registrarán el '+esc(longD(nx))+'. Los gastos atrasados con fecha anterior quedan en '+MES[a.getMonth()]+'.','Cerrar el mes',()=>{S.cuts=S.cuts||{};S.cuts[t.slice(0,7)]=t;delete S.cut;ui.cutSeen=null;commit([]);toast('Mes cerrado: los gastos nuevos irán al '+longD(nx))});break}
   case'cut-del':{const m=b.dataset.m;if(S.cuts)delete S.cuts[m];if(m===today().slice(0,7))ui.anchor=today();ui.cutSeen=null;commit([]);toast('Cierre quitado');break}
   case'cut-set':{const v=($('#cutDate')||{}).value||'';if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||v<=today()){toast('Elige una fecha a partir de mañana');break}S.cuts=S.cuts||{};S.cuts[v.slice(0,7)]=v;commit([]);toast(cap(MES[pd(v).getMonth()])+' cerrará el '+longD(v));break}
+  case'upd':{toast('Buscando actualización…');(async()=>{if(dirtyCfg||dirtyM.size){await flush()}const got=await checkUpdate(true);if(!got)toast('Ya tienes la última versión')})();break}
   case'acc-add':{const v=($('#accEmail')||{}).value||'';accAdd(v);break}
   case'copy':{const ta=$('#exp');navigator.clipboard.writeText(ta.value).then(()=>toast('Respaldo copiado'),()=>{ta.select();toast('Selecciona y copia el texto manualmente')});break}
   case'import':{const v=$('#imp').value.trim();let o;try{o=JSON.parse(v)}catch(_){$('#impErr').textContent='Ese texto no es un respaldo válido.';break}
@@ -890,7 +891,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205151320';
+const BUILD='20261205151809';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
@@ -971,8 +972,9 @@ function startFirebase(){
  });
 }
 /* actualización automática: al volver a la app, si hay una versión nueva, recarga */
-async function checkUpdate(){if(!$('#modal').hidden||dirtyCfg||dirtyM.size||saving||jrLoad())return;try{const t=await fetch('./?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD)location.reload()}catch(e){}}
+async function checkUpdate(force){if(!force&&(!$('#modal').hidden||dirtyCfg||dirtyM.size||saving||jrLoad()))return;try{const t=await fetch('./?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD){try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload();return true}}catch(e){}return false}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+window.addEventListener('pageshow',()=>checkUpdate());window.addEventListener('focus',()=>checkUpdate());setTimeout(()=>checkUpdate(),3000);
 setInterval(checkUpdate,5*60*1000);
 noLocal=true;S=blank();setSync('saving');route();startFirebase();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
