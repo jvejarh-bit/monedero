@@ -148,6 +148,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 /* Informe, presupuesto, billeteras, categorías, deudas, ajustes */
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}.grid2 .stat b{font-size:clamp(16px,4.6vw,28px)}.grid2 .stat small{line-height:1.25;display:block;margin-bottom:4px}
 .sum.sum2{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sum.sum2 .net{grid-column:auto!important}.sum.sum2 b{font-size:clamp(16px,4.6vw,26px)}.sum.sum2 small{line-height:1.25}
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 4px;margin-bottom:14px}.kpi>div{padding:2px 14px;min-width:0}.kpi>div+div{border-left:1px solid var(--line)}.kpi small{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi small span{font-weight:700}.kpi b{display:block;font-size:clamp(17px,5vw,24px);line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .stat{padding:16px 18px}.stat small{color:var(--mut);font-size:13px;display:block}.stat b{font-size:clamp(20px,2.4vw,28px);font-variant-numeric:tabular-nums;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
 .pad{padding:18px 20px}
@@ -449,6 +450,10 @@ function txs(o={}){const[s,e]=o.range||range(),q=o.noq?'':ui.q.trim().toLowerCas
 function rangeAt(n){if(ui.mode==='all')return null;const sv=ui.anchor,a=pd(sv),y=a.getFullYear(),m=a.getMonth();ui.anchor=ds(ui.mode==='month'?new Date(y,m+n,1):ui.mode==='week'?new Date(y,m,a.getDate()+7*n):new Date(y+n,0,1));const r=range();ui.anchor=sv;return r}
 const spentIn=(w,rg)=>txs({noq:true,wallet:w,range:rg}).filter(t=>!t.excl&&!isTr(t)&&sgn(t)<0).reduce((x,t)=>x+t.amount,0);
 function periodStats(w){const rg=range(),sp=spentIn(w,rg),t=today();const end=rg[1]<t?rg[1]:t;const days=ui.mode==='all'?Math.max(1,(pd(t)-pd((S.tx.map(x=>x.date).sort()[0])||t))/864e5+1):rg[0]>t?0:(pd(end)-pd(rg[0]))/864e5+1;let pr=rangeAt(-1),ongoing=rg[0]<=t&&t<=rg[1];if(pr&&ongoing){const e2=addDays(pr[0],Math.round((pd(t)-pd(rg[0]))/864e5));pr=[pr[0],e2<pr[1]?e2:pr[1]]}const prev=pr?spentIn(w,pr):null;return{sp,avg:days?sp/days:0,prev,ongoing}}
+function kpiRow(sp,prev,n,note){const lbl=({month:'Mes anterior',week:'Semana anterior',year:'Año anterior'})[ui.mode]||'';let right;
+ if(ui.mode==='all'||prev==null)right=`<div><small>Transacciones</small><b>${n}</b></div>`;
+ else{const d=prev?(sp-prev)/prev*100:0;right=`<div title="${esc(prevLabel())}"><small>${lbl}${prev?` <span class="${d>0?'exp':'inc'}">${d>0?'▲':'▼'}${Math.abs(Math.round(d))}%</span>`:''}</small><b>${fm(prev)}</b></div>`}
+ return`<div class="card kpi"><div><small>Gastado${note||''}</small><b class="exp">${fm(sp)}</b></div>${right}</div>`}
 function diffTxt(sp,prev){if(prev==null)return'—';if(!prev)return fm(0);const d=(sp-prev)/prev*100;return`${fm(prev)} <span class="${d>0?'exp':'inc'}" style="font-size:14px;white-space:nowrap">${d>0?'▲':'▼'} ${Math.abs(Math.round(d))}%</span>`}
 const prevLabel=()=>{const l=({month:'Mes anterior',week:'Semana anterior',year:'Año anterior'})[ui.mode]||'';if(!l)return'';const[a0,b0]=range(),t=today();return a0<=t&&t<=b0?l+' a la misma fecha':l};
 const nextM=m=>{const d=new Date(+m.slice(0,4),+m.slice(5,7),1);return ds(d).slice(0,7)};
@@ -490,7 +495,7 @@ const sampleBanner=()=>S.sample?`<div class="banner"><span>Estás viendo <b>dato
 function vTx(){
  if(!S.wallets.length)return emptyBox('Empieza por tu primera billetera','Una billetera es donde vive tu dinero: efectivo, cuenta corriente o tarjeta. Después anota cada gasto.',`<button class="btn pri" data-act="newwallet">${ico('plus')}Crear billetera</button><button class="btn" data-act="sample">Probar con datos de ejemplo</button>`);
  const list=txs(),st=periodStats(ui.wallet);
- let h=sampleBanner()+`<div class="card sum sum2"><div class="net"><small>Gastado${ui.q||ui.catF?' (sin filtros)':''}</small><b class="exp">${fm(st.sp)}</b></div><div><small>${prevLabel()||'Transacciones'}</small><b>${ui.mode==='all'?list.length:diffTxt(st.sp,st.prev)}</b></div></div>`;
+ let h=sampleBanner()+kpiRow(st.sp,st.prev,list.length,ui.q||ui.catF?' (sin filtros)':'');
  const cf=ui.catF?catById(ui.catF):null;
  h+=`<div class="bar"><div class="seg" role="group" aria-label="Agrupar"><button class="${ui.group==='date'?'on':''}" data-act="group" data-v="date">Por fecha</button><button class="${ui.group==='cat'?'on':''}" data-act="group" data-v="cat">Por categoría</button></div><span class="mut" style="font-size:14px">${cf?`<button class="chip" data-act="clearcat">${esc(cf.name)} ${ico('x')}</button> `:''}${list.length} transacci${list.length===1?'ón':'ones'}</span></div>`;
  if(!list.length)return h+emptyBox(ui.q||cf?'Nada coincide con tu búsqueda':'Sin transacciones en este período',ui.q||cf?'Prueba otra palabra o quita el filtro.':'Anota tu primer gasto, o cambia de período con las flechas de arriba.',`<button class="btn pri" data-act="add">${ico('plus')}Agregar gasto</button>`);
@@ -522,7 +527,7 @@ function vReport(){
   return`<div class="card pad"><h2>${title}</h2><div class="donut"><div class="dw"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--sf2)" stroke-width="18"/>${arcs}</svg><div class="c"><small>Total</small><b class="${type}">${fm(total)}</b></div></div><ul class="cl">${rows.map(([id,v])=>{const c=catById(id);return`<li><button data-act="repcat" data-id="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/total*100)}%</em></span><b>${fm(v)}</b></button></li>`}).join('')}</ul></div></div>`};
  draws=[];
  return sampleBanner()+`
- <div class="grid2"><div class="card stat"><small>Gastado</small><b class="exp">${fm(exp)}</b></div><div class="card stat"><small>${prevLabel()||'Transacciones'}</small><b>${ui.mode==='all'?list.length:diffTxt(exp,st.prev)}</b></div></div>
+ ${kpiRow(exp,st.prev,list.length)}
  <div class="bar"><div class="seg"><button class="${ui.repPar?'':'on'}" data-act="reppar" data-v="0">Subcategorías</button><button class="${ui.repPar?'on':''}" data-act="reppar" data-v="1">Categorías padre</button></div></div>
  ${donut('Gastos por categoría','exp',exp)}
  <p class="mut" style="font-size:13px;margin-top:14px">El informe no cuenta gastos marcados “fuera de informes” ni billeteras fuera del total. Toca una categoría para ver sus transacciones.</p>`}
@@ -892,7 +897,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205195720';
+const BUILD='20261205200151';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
