@@ -17,11 +17,12 @@ service cloud.firestore {
 
     // Espacio compartido: solo el administrador y los correos autorizados (verificados por Google).
     match /spaces/{sid} {
-      allow read: if signed() && (resource.data.owner == request.auth.uid || (verified() && email() in resource.data.allowed));
+      allow read: if signed() && (resource == null || resource.data.owner == request.auth.uid || (verified() && email() in resource.data.allowed));
       allow create: if signed() && sid == 'casa' && verified() && email() == 'jvejarh@gmail.com'
                     && request.resource.data.owner == request.auth.uid;
       allow update: if signed() && resource.data.owner == request.auth.uid
-                    && request.resource.data.owner == resource.data.owner;
+                    && request.resource.data.owner == resource.data.owner
+                    && request.resource.data.created == resource.data.created;
       match /data/{doc} { allow read, write: if isMember(sid); }
       match /members/{uid} {
         allow read: if isMember(sid);

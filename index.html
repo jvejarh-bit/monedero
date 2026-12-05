@@ -345,6 +345,14 @@ const ui={route:'transacciones',wallet:'all',mode:'month',anchor:today(),q:'',ca
 try{const g=localStorage.getItem('monedero.group');if(g==='cat'||g==='date')ui.group=g}catch(e){}
 
 /* ---------- guardado: cuenta (db) o este navegador ---------- */
+const JR='monedero.pending';
+function jrLoad(){try{return JSON.parse(localStorage.getItem(JR)||'null')}catch(e){return null}}
+function jrSave(j){try{j&&(j.ups&&Object.keys(j.ups).length||j.dels&&j.dels.length||j.cfg)?localStorage.setItem(JR,JSON.stringify(j)):localStorage.removeItem(JR)}catch(e){}}
+function jrRecord(months){if(!db)return;const j=jrLoad()||{ups:{},dels:[],cfg:false};j.cfg=true;
+ months.forEach(m=>{const bm=base[m]||new Map(),mine=S.tx.filter(t=>t.date.slice(0,7)===m),mm=new Map(mine.map(t=>[t.id,txKey(t)]));
+  mine.forEach(t=>{if(bm.get(t.id)!==mm.get(t.id)){j.ups[t.id]=t;j.dels=j.dels.filter(x=>x!==t.id)}});
+  [...bm.keys()].forEach(id=>{if(!mm.has(id)&&!S.tx.some(t=>t.id===id)){delete j.ups[id];if(!j.dels.includes(id))j.dels.push(id)}})});
+ {const{tx,...c}=S;j.cfgData=JSON.parse(JSON.stringify(c))}j.at=Date.now();jrSave(j)}
 const txKey=t=>JSON.stringify([t.id,t.wallet,t.cat,+t.amount,t.date,t.note||'',t.with||'',!!t.excl,t.tid||'',+t.ts||0]);let base={};
 const LS='monedero.v1';let db=null,me=null,stored=new Set(),dirtyCfg=false,dirtyM=new Set(),saving=false,again=false,saveT=null,syncState='local';
 let noLocal=false,colRef=()=>db.collection('data/users/'+me);
@@ -355,6 +363,7 @@ function commit(months){
  dirtyCfg=true;
  if(months===true){monthsOf(S.tx).forEach(m=>dirtyM.add(m));stored.forEach(m=>dirtyM.add(m))}
  else (months||[]).forEach(m=>m&&dirtyM.add(m.slice(0,7)));
+ jrRecord(months===true?[...dirtyM]:(months||[]).filter(Boolean).map(m=>m.slice(0,7)));
  saveLocal();render();
  if(db){setSync('saving');clearTimeout(saveT);saveT=setTimeout(flush,600)}
 }
@@ -375,11 +384,10 @@ async function flush(){
     }else if(mine.length){await col.doc('tx-'+m).set({items:JSON.parse(JSON.stringify(mine))});stored.add(m)}else if(stored.has(m)){await col.doc('tx-'+m).delete();stored.delete(m)}
    }catch(e){dirtyM.add(m);throw e}
   }
-  setSync('cloud');if(!dirtyCfg&&!dirtyM.size&&typeof afterFlush==='function')afterFlush();render();
+  setSync('cloud');if(!dirtyCfg&&!dirtyM.size){jrSave(null);if(typeof afterFlush==='function')afterFlush()}render();
  }catch(e){
   if(e&&e.code==='unavailable'){setTimeout(flush,1500+Math.random()*1500)}
-  else if(e&&e.code==='quota_exceeded'){setSync('err');toast('Se llenó el espacio de tu cuenta: los cambios quedan en este navegador')}
-  else setSync('err');
+  else{setSync('err');toast('No se pudo guardar todavía; reintentando… ('+((e&&e.code)||'error')+')');setTimeout(flush,5000)}
  }
  saving=false;if(again){again=false;flush()}
 }
@@ -849,7 +857,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205135620';
+const BUILD='20261205141751';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
@@ -893,12 +901,12 @@ function startFirebase(){
   if(!u){db=null;me=null;S=blank();stored=new Set();render();gateLogin();gate(true,'Entra para ver tus finanzas. Tus datos se guardan en tu cuenta, no en este teléfono.');return}
   setSync('saving');fsDb=fs;
   const em=(u.email||'').toLowerCase();let sp=null;
-  try{const d=await spaceRef().get();if(d.exists)sp=d.data()}catch(e){}
-  if(!sp&&em===OWNER_EMAIL){try{
-    await spaceRef().set({owner:u.uid,ownerEmail:OWNER_EMAIL,allowed:[OWNER_EMAIL],created:Date.now()});
-    const old=await fs.collection('users').doc(u.uid).collection('data').get();
-    for(const d of old.docs)if(d.id==='config'||d.id.startsWith('tx-'))await spaceRef().collection('data').doc(d.id).set(d.data());
-    sp=(await spaceRef().get()).data();toast('Tus datos pasaron al espacio compartido')}catch(e){toast('No se pudo preparar el espacio compartido: '+(e.code||'error'))}}
+  let missing=false,netErr=false;
+  for(let k=0;k<4&&!sp&&!missing;k++){try{const d=await spaceRef().get({source:'server'});if(d.exists)sp=d.data();else missing=true}catch(e){if(e&&e.code==='permission-denied')break;netErr=true;await new Promise(r=>setTimeout(r,1500*(k+1)))}}
+  if(!sp&&!missing&&netErr){gateLogin();gate(true,'No se pudo conectar con tu cuenta. Revisa tu conexión a internet y vuelve a abrir la app.');return}
+  if(!sp&&missing&&em===OWNER_EMAIL){try{
+    await fs.runTransaction(async tr=>{const d=await tr.get(spaceRef());if(d.exists)throw{code:'exists'};tr.set(spaceRef(),{owner:u.uid,ownerEmail:OWNER_EMAIL,allowed:[OWNER_EMAIL],created:Date.now()})});
+    sp=(await spaceRef().get({source:'server'})).data()}catch(e){try{const d=await spaceRef().get({source:'server'});if(d.exists)sp=d.data()}catch(_){}}}
   if(!sp){try{await fs.collection('accessRequests').doc(u.uid).set({email:em,name:u.displayName||'',verified:!!u.emailVerified,at:Date.now()})}catch(e){}gateNoAccess(u);return}
   gateLogin();gate(false);
   space=sp;spaceIsOwner=sp.owner===u.uid;
@@ -916,7 +924,13 @@ function startFirebase(){
   unsub=colRef().onSnapshot({includeMetadataChanges:false},snap=>{
    if(snap.metadata.hasPendingWrites||saving||dirtyCfg||dirtyM.size)return;
    const{cfg,tx}=applySnap(snap);
-   if(cfg){S=norm({...cfg,tx});render();setSync('cloud')}
+   if(cfg){S=norm({...cfg,tx});
+    const j=first&&jrLoad();if(j&&j.cfgData&&(!cfg.updated||j.at>cfg.updated)){S=norm({...j.cfgData,tx:S.tx});dirtyCfg=true;setTimeout(flush,300)}
+    if(j&&(Object.keys(j.ups||{}).length||(j.dels||[]).length)){const dl=new Set(j.dels||[]),ups=Object.values(j.ups||{});const ms=new Set();
+     S.tx=S.tx.filter(t=>{if(dl.has(t.id)){ms.add(t.date.slice(0,7));return false}return true});
+     ups.forEach(t=>{const o=S.tx.findIndex(x=>x.id===t.id);if(o>=0){ms.add(S.tx[o].date.slice(0,7));S.tx[o]=t}else S.tx.push(t);ms.add(t.date.slice(0,7))});
+     S.tx=norm({tx:S.tx}).tx;render();ms.forEach(m=>dirtyM.add(m));setSync('saving');setTimeout(flush,300);toast('Enviando '+(ups.length+dl.size)+' cambio'+(ups.length+dl.size===1?'':'s')+' pendiente'+(ups.length+dl.size===1?'':'s')+'…')}
+    else{render();setSync('cloud')}}
    else if(first&&local&&(local.wallets.length||local.tx.length)){S=local;commit(true);toast('Subiendo a tu cuenta los datos que tenías en este teléfono…')}
    else if(first){S=blank();render();setSync('cloud')}
    if(first){first=false;if(local)setTimeout(()=>{try{localStorage.removeItem(LS)}catch(e){}},cfg?0:8000)}
@@ -924,7 +938,7 @@ function startFirebase(){
  });
 }
 /* actualización automática: al volver a la app, si hay una versión nueva, recarga */
-async function checkUpdate(){if(!$('#modal').hidden||dirtyCfg||dirtyM.size||saving)return;try{const t=await fetch('./?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD)location.reload()}catch(e){}}
+async function checkUpdate(){if(!$('#modal').hidden||dirtyCfg||dirtyM.size||saving||jrLoad())return;try{const t=await fetch('./?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setInterval(checkUpdate,5*60*1000);
 noLocal=true;S=blank();setSync('saving');route();startFirebase();
