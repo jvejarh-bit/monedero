@@ -573,15 +573,15 @@ function openBudgetView(b){
 function vWallets(){
  const cnt=id=>S.tx.filter(t=>t.wallet===id).length;
  const mr=(()=>{const a=pd(today());return[ds(new Date(a.getFullYear(),a.getMonth(),1)),ds(new Date(a.getFullYear(),a.getMonth()+1,0))]})();
- return sampleBanner()+`<div class="bar" style="margin-top:0"><span class="mut">${cap(MES[pd(today()).getMonth()])}${S.wallets.some(w=>w.excl)?', sin contar las billeteras fuera del total':''}.</span><button class="btn sm pri" data-act="newwallet">${ico('plus')}Nueva billetera</button></div>
- <div class="wg">${S.wallets.map(w=>{const b=spentIn(w.id,mr);return`<button class="wc" data-act="wallet" data-id="${esc(w.id)}"><span style="display:flex;gap:12px;align-items:center">${bub(w.icon,w.color,w.name,'lg')}<span><b style="font-size:17px">${esc(w.name)}</b><small>${cnt(w.id)} transacciones${w.excl?' · fuera del total':''}</small></span></span><span><small>Gastado este mes</small><b>${fm(b)}</b></span></button>`}).join('')}<button class="wc newc" data-act="newwallet">${ico('plus')}Agregar billetera</button></div>`}
+ return sampleBanner()+`<div class="bar" style="margin-top:0"><span></span><button class="btn sm pri" data-act="newwallet">${ico('plus')}Nueva billetera</button></div>
+ <div class="wg">${S.wallets.map(w=>{const b=spentIn(w.id,mr);return`<button class="wc" data-act="wallet" data-id="${esc(w.id)}"><span style="display:flex;gap:12px;align-items:center">${bub(w.icon,w.color,w.name,'lg')}<span><b style="font-size:17px">${esc(w.name)}</b><small>${cnt(w.id)} transacciones${w.excl?' · fuera del total':''}</small></span></span><span><small>Gastado este mes</small><b>${fm(b)}</b></span></button>`}).join('')}</div>`}
 
 function vCats(){
  const tab='exp',cnt={};S.tx.forEach(t=>cnt[t.cat]=(cnt[t.cat]||0)+1);
- if(ui.catWal!=='all'&&!S.wallets.some(w=>w.id===ui.catWal))ui.catWal='all';
+ if(!S.wallets.some(w=>w.id===ui.catWal))ui.catWal=(S.wallets[0]||{}).id||'all';
  const list=S.cats.filter(c=>(tab==='debt'?KINDS.includes(c.kind)&&c.kind!=='tr':!c.kind&&c.type===tab)&&(ui.catWal==='all'||!c.wallet||c.wallet===ui.catWal));
  const card=(c,par)=>{const n=(cnt[c.id]||0)+(par?kidsOf(c.id).reduce((x,k)=>x+(cnt[k.id]||0),0):0);return`<button class="cb${par?' par':''}" ${tab==='debt'?'disabled':`data-act="cat" data-id="${esc(c.id)}"`}>${bub(c.icon,c.color,c.name,par?'lg':'')}<span><b>${esc(c.name)}</b><small>${par?kidsOf(c.id).length+' subcategorías · ':''}${n} transacciones${ui.catWal==='all'&&c.wallet?' · '+esc(walById(c.wallet).name):''}</small></span></button>`};
- const wsel=S.wallets.length?`<div class="seg" style="margin-bottom:12px">${[['all','Todas las billeteras']].concat(S.wallets.map(w=>[w.id,w.name])).map(([k,l])=>`<button class="${ui.catWal===k?'on':''}" data-act="catwal" data-v="${esc(k)}">${esc(l)}</button>`).join('')}</div>`:'';
+ const wsel=S.wallets.length?`<div class="seg" style="margin-bottom:12px">${S.wallets.map(w=>[w.id,w.name]).map(([k,l])=>`<button class="${ui.catWal===k?'on':''}" data-act="catwal" data-v="${esc(k)}">${esc(l)}</button>`).join('')}</div>`:'';
  const gs=tab==='debt'?[{p:null,cs:list}]:groupCats(list);
  return`<div class="bar" style="margin-top:0"><span class="mut">Categorías de gasto, por billetera.</span>${tab!=='debt'?`<button class="btn sm pri" data-act="newcat">${ico('plus')}Nueva categoría</button>`:''}</div>
  ${tab==='debt'?'<p class="mut" style="margin-top:0">Estas categorías son fijas: con ellas se calculan tus deudas y préstamos.</p>':''}
@@ -860,7 +860,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205142522';
+const BUILD='20261205143537';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
