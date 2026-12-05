@@ -314,7 +314,7 @@ function norm(d){
   SYS.forEach(s=>{if(!o.cats.some(c=>c.id===s.id))o.cats.push({...s})});
  }
  if(Array.isArray(d.wallets))o.wallets=d.wallets.filter(w=>w&&w.id&&w.name).map(w=>({id:str(w.id,40),name:str(w.name,40),icon:ICONS.includes(w.icon)?w.icon:'wallet',color:col(w.color),init:+w.init||0,excl:!!w.excl}));
- if(Array.isArray(d.budgets))o.budgets=d.budgets.filter(b=>b&&b.id&&+b.amount>0).map(b=>({id:str(b.id,40),cat:str(b.cat||'all',40),wallet:str(b.wallet||'all',40),amount:+b.amount}));
+ if(Array.isArray(d.budgets))o.budgets=d.budgets.filter(b=>b&&b.id&&+b.amount>0).map(b=>({id:str(b.id,40),name:str(b.name,40),cats:Array.isArray(b.cats)?b.cats.map(c=>str(c,40)).slice(0,200):(b.cat&&b.cat!=='all'?[str(b.cat,40)]:[]),wallet:str(b.wallet||'all',40),amount:+b.amount,period:b.period==='year'?'year':'month',group:str(b.group,40)}));
  if(Array.isArray(d.tx))o.tx=d.tx.filter(t=>t&&t.id&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&+t.amount>0).map(t=>{const r={id:str(t.id,40),wallet:str(t.wallet,40),cat:str(t.cat,40),amount:+t.amount,date:t.date,note:str(t.note,120),with:str(t.with,60),excl:!!t.excl,ts:+t.ts||0};if(t.tid)r.tid=str(t.tid,40);return r});
  return o}
 
@@ -475,21 +475,32 @@ function drawBars(el,data){if(!el)return;const W=el.clientWidth,H=el.clientHeigh
   if(i%step===0)s+=`<text class="tx" x="${x}" y="${H-6}" text-anchor="middle">${esc(d.l)}</text>`});
  el.innerHTML=s}
 
+const REST='*rest';
+function budRange(b){const a=pd(ui.anchor);return b.period==='year'?[ds(new Date(a.getFullYear(),0,1)),ds(new Date(a.getFullYear(),11,31))]:[ds(new Date(a.getFullYear(),a.getMonth(),1)),ds(new Date(a.getFullYear(),a.getMonth()+1,0))]}
+function budCats(b){if(!b.cats.length)return null;if(b.cats[0]!==REST)return new Set(b.cats);
+ const used=new Set(S.budgets.filter(x=>x.id!==b.id&&x.period===b.period&&x.cats[0]!==REST&&(x.wallet===b.wallet||x.wallet==='all'||b.wallet==='all')).flatMap(x=>x.cats));
+ return new Set(S.cats.filter(c=>c.type==='exp'&&!c.kind&&c.id!=='c-adj-out'&&!used.has(c.id)).map(c=>c.id))}
+function budSpent(b){const[s0,e0]=budRange(b),cs=budCats(b),ex=exW();return S.tx.filter(x=>x.date>=s0&&x.date<=e0&&!x.excl&&!isTr(x)&&catById(x.cat).type==='exp'&&inW(b.wallet,x,ex)&&(!cs||cs.has(x.cat))).reduce((t,x)=>t+x.amount,0)}
+function budLabel(b){if(b.name)return b.name;if(!b.cats.length)return'Todos los gastos';if(b.cats[0]===REST)return'Varios';return b.cats.map(id=>catById(id).name).join(', ')}
+function budSub(b){const w=b.wallet==='all'?'':walById(b.wallet).name;let c='';if(!b.cats.length)c='Todas las categorías';else if(b.cats[0]===REST)c=budCats(b).size+' categorías sin otro presupuesto';else if(b.name||b.cats.length>1)c=b.cats.map(id=>catById(id).name).join(', ');return[c,w].filter(Boolean).join(' · ')}
 function vBudget(){
- const a=pd(ui.anchor),ms=ds(new Date(a.getFullYear(),a.getMonth(),1)),me2=ds(new Date(a.getFullYear(),a.getMonth()+1,0)),t=today();
- const isCur=t>=ms&&t<=me2,daysLeft=isCur?pd(me2).getDate()-pd(t).getDate()+1:0,frac=isCur?(pd(t).getDate()-.5)/pd(me2).getDate():t>me2?1:0;
- const ex=exW(),spent=b=>S.tx.filter(x=>x.date>=ms&&x.date<=me2&&!x.excl&&!isTr(x)&&catById(x.cat).type==='exp'&&inW(b.wallet,x,ex)&&(b.cat==='all'||x.cat===b.cat)).reduce((s,x)=>s+x.amount,0);
- if(!S.budgets.length)return`<h1>Presupuesto de ${MES[a.getMonth()]}</h1>`+emptyBox('Ponle un techo a tus gastos','Crea un presupuesto mensual por categoría (o uno para todos tus gastos) y mira cuánto te queda cada día.',`<button class="btn pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button>`);
- const rows=S.budgets.map(b=>({b,sp:spent(b)}));
- const tot=rows.find(r=>r.b.cat==='all'&&r.b.wallet==='all'),T=tot?{lim:tot.b.amount,sp:tot.sp}:{lim:rows.reduce((s,r)=>s+r.b.amount,0),sp:rows.reduce((s,r)=>s+r.sp,0)};
- const p=Math.min(T.sp/T.lim,1),R=80,C=Math.PI*R,over=T.sp>T.lim;
- const gauge=`<svg viewBox="0 0 200 118" role="img" aria-label="Gastado ${Math.round(T.sp/T.lim*100)} por ciento"><path d="M20 105a80 80 0 0 1 160 0" fill="none" stroke="var(--sf2)" stroke-width="18" stroke-linecap="round"/><path d="M20 105a80 80 0 0 1 160 0" fill="none" stroke="${over?'var(--exp)':'var(--pri)'}" stroke-width="18" stroke-linecap="round" stroke-dasharray="${p*C} ${C}"/>${isCur?`<line x1="${100-Math.cos(Math.PI*frac)*64}" y1="${105-Math.sin(Math.PI*frac)*64}" x2="${100-Math.cos(Math.PI*frac)*96}" y2="${105-Math.sin(Math.PI*frac)*96}" stroke="var(--ink)" stroke-width="2.5" opacity=".55"/>`:''}<text x="100" y="86" text-anchor="middle" font-size="26" font-weight="800" fill="currentColor" font-family="Archivo,system-ui,sans-serif">${Math.round(T.sp/T.lim*100)}%</text><text x="100" y="104" text-anchor="middle" font-size="11" fill="var(--mut)" font-family="Archivo,system-ui,sans-serif">gastado</text></svg>`;
- const item=({b,sp})=>{const c=b.cat==='all'?{name:'Todos los gastos',icon:'wallet',color:'#18924d'}:catById(b.cat),r=sp/b.amount,left=b.amount-sp;
-  return`<button class="bud" data-act="budget" data-id="${esc(b.id)}"><div class="bh">${bub(c.icon,c.color,c.name)}<span><b>${esc(c.name)}</b><small>${b.wallet==='all'?'Todas las billeteras':esc(walById(b.wallet).name)}</small></span><span class="amt">${fm(b.amount)}</span></div><div class="track"><i class="${r>1?'over':r>frac+.1&&isCur?'warn':''}" style="width:${Math.min(r,1)*100}%"></i>${isCur?`<u style="left:${frac*100}%" title="Hoy"></u>`:''}</div><div class="bf"><span>Gastado <b>${fm(sp)}</b></span><span>${left>=0?'Quedan <b>'+fm(left)+'</b>':'<b class="exp">Excedido por '+fm(-left)+'</b>'}</span>${isCur&&left>0?`<span>Puedes gastar <b>${fm(left/daysLeft)}</b> al día · ${daysLeft} día${daysLeft===1?'':'s'}</span>`:''}</div></button>`};
- return`<h1>Presupuesto de ${MES[a.getMonth()]} ${a.getFullYear()}</h1>
- <div class="card pad gauge" style="margin-bottom:18px">${gauge}<div><div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><div><small class="mut">${tot?'Presupuesto total':'Suma de presupuestos'}</small><b style="display:block;font-size:22px">${fm(T.lim)}</b></div><div><small class="mut">Gastado</small><b style="display:block;font-size:22px" class="${over?'exp':''}">${fm(T.sp)}</b></div><div><small class="mut">${over?'Excedido':'Disponible'}</small><b style="display:block;font-size:22px" class="${over?'exp':'inc'}">${fm(Math.abs(T.lim-T.sp))}</b></div></div><p class="mut" style="font-size:14px;margin:12px 0 0">${isCur?`Quedan ${daysLeft} día${daysLeft===1?'':'s'} del mes. La raya oscura marca cuánto del mes ya pasó: si la barra la supera, vas gastando más rápido de lo previsto.`:t>me2?'Este mes ya terminó.':'Este mes aún no empieza.'}</p></div></div>
- <div class="bar"><h2 style="margin:0">Tus presupuestos</h2><button class="btn sm" data-act="newbudget">${ico('plus')}Nuevo presupuesto</button></div>${rows.map(item).join('')}`}
-
+ const a=pd(ui.anchor),t=today(),yr=a.getFullYear();
+ if(!S.budgets.length)return`<h1>Presupuesto de ${MES[a.getMonth()]}</h1>`+emptyBox('Ponle un techo a tus gastos','Crea presupuestos mensuales o anuales, por categoría o agrupando varias, y mira cuánto te queda.',`<button class="btn pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button>`);
+ const per=pp=>{const b={period:pp},[s0,e0]=budRange(b),isCur=t>=s0&&t<=e0,len=(pd(e0)-pd(s0))/864e5+1,el=(pd(t)-pd(s0))/864e5+.5;return{s0,e0,isCur,frac:isCur?el/len:t>e0?1:0,daysLeft:isCur?Math.round(len-el+.5):0}};
+ const P={month:per('month'),year:per('year')};
+ const rows=S.budgets.map(b=>({b,sp:budSpent(b)}));
+ const item=({b,sp})=>{const q=P[b.period],r=sp/b.amount,left=b.amount-sp,cs=b.cats.length===1&&b.cats[0]!==REST?catById(b.cats[0]):null,ic=cs?bub(cs.icon,cs.color,cs.name):bub(b.cats[0]===REST?'sparkles':b.cats.length?'tags':'wallet','#18924d',budLabel(b));
+  return`<button class="bud" data-act="budget" data-id="${esc(b.id)}"><div class="bh">${ic}<span><b>${esc(budLabel(b))}</b><small>${esc(budSub(b))}</small></span><span class="amt">${fm(b.amount)}</span></div><div class="track"><i class="${r>1?'over':q.isCur&&r>q.frac+.1?'warn':''}" style="width:${Math.min(r,1)*100}%"></i>${q.isCur?`<u style="left:${q.frac*100}%" title="Hoy"></u>`:''}</div><div class="bf"><span>Gastado <b>${fm(sp)}</b></span><span>${left>=0?'Quedan <b>'+fm(left)+'</b>':'<b class="exp">Excedido por '+fm(-left)+'</b>'}</span>${q.isCur&&left>0&&b.period==='month'?`<span>Puedes gastar <b>${fm(left/q.daysLeft)}</b> al día</span>`:''}</div></button>`};
+ const section=(pp,title)=>{const rs=rows.filter(r=>r.b.period===pp);if(!rs.length)return'';const groups=[];rs.forEach(r=>{const g=r.b.group||'';let G=groups.find(x=>x.g===g);if(!G)groups.push(G={g,rs:[]});G.rs.push(r)});
+  const lim=rs.reduce((x,r)=>x+r.b.amount,0),sp=rs.reduce((x,r)=>x+r.sp,0);
+  return`<div class="bar"><h2 style="margin:0">${title}</h2><span class="mut" style="font-size:14px">${fm(sp)} de ${fm(lim)}</span></div>`+groups.map(G=>{const gl=G.rs.reduce((x,r)=>x+r.b.amount,0),gs=G.rs.reduce((x,r)=>x+r.sp,0);return(G.g?`<div class="bf" style="margin:14px 2px 8px;font-size:15px"><b style="font-size:16px">${esc(G.g)}</b><span>${fm(gs)} de <b>${fm(gl)}</b></span></div>`:'')+G.rs.map(item).join('')}).join('')};
+ const mr=rows.filter(r=>r.b.period==='month'),T={lim:mr.reduce((x,r)=>x+r.b.amount,0),sp:mr.reduce((x,r)=>x+r.sp,0)},q=P.month;
+ let head='';
+ if(mr.length){const p=Math.min(T.sp/T.lim,1),R=80,C=Math.PI*R,over=T.sp>T.lim;
+  const gauge=`<svg viewBox="0 0 200 118" role="img" aria-label="Gastado ${Math.round(T.sp/T.lim*100)} por ciento"><path d="M20 105a80 80 0 0 1 160 0" fill="none" stroke="var(--sf2)" stroke-width="18" stroke-linecap="round"/><path d="M20 105a80 80 0 0 1 160 0" fill="none" stroke="${over?'var(--exp)':'var(--pri)'}" stroke-width="18" stroke-linecap="round" stroke-dasharray="${p*C} ${C}"/>${q.isCur?`<line x1="${100-Math.cos(Math.PI*q.frac)*64}" y1="${105-Math.sin(Math.PI*q.frac)*64}" x2="${100-Math.cos(Math.PI*q.frac)*96}" y2="${105-Math.sin(Math.PI*q.frac)*96}" stroke="var(--ink)" stroke-width="2.5" opacity=".55"/>`:''}<text x="100" y="86" text-anchor="middle" font-size="26" font-weight="800" fill="currentColor" font-family="Archivo,system-ui,sans-serif">${Math.round(T.sp/T.lim*100)}%</text><text x="100" y="104" text-anchor="middle" font-size="11" fill="var(--mut)" font-family="Archivo,system-ui,sans-serif">gastado</text></svg>`;
+  head=`<div class="card pad gauge" style="margin-bottom:6px">${gauge}<div><div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><div><small class="mut">Total mensual</small><b style="display:block;font-size:22px">${fm(T.lim)}</b></div><div><small class="mut">Gastado</small><b style="display:block;font-size:22px" class="${over?'exp':''}">${fm(T.sp)}</b></div><div><small class="mut">${over?'Excedido':'Disponible'}</small><b style="display:block;font-size:22px" class="${over?'exp':'inc'}">${fm(Math.abs(T.lim-T.sp))}</b></div></div><p class="mut" style="font-size:14px;margin:12px 0 0">${q.isCur?`Quedan ${q.daysLeft} día${q.daysLeft===1?'':'s'} del mes. La raya oscura marca cuánto del período ya pasó: si la barra la supera, vas gastando más rápido de lo previsto.`:t>q.e0?'Este mes ya terminó.':'Este mes aún no empieza.'}</p></div></div>`}
+ return`<h1>Presupuesto de ${MES[a.getMonth()]} ${yr}</h1>${head}${section('month','Mensuales')}${section('year','Anuales '+yr)}
+ <div class="bar" style="margin-top:22px"><span></span><button class="btn sm" data-act="newbudget">${ico('plus')}Nuevo presupuesto</button></div>`}
 function vWallets(){
  const cnt=id=>S.tx.filter(t=>t.wallet===id).length;
  return sampleBanner()+`<h1>Tus billeteras suman ${fm(bal('all',today()))}</h1><div class="bar" style="margin-top:0"><span class="mut">Saldo a hoy, sin contar transacciones programadas${S.wallets.some(w=>w.excl)?' ni las billeteras fuera del total':''}.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="transfer" ${S.wallets.length<2?'disabled':''}>${ico('arrow-left-right')}Transferir</button><button class="btn sm pri" data-act="newwallet">${ico('plus')}Nueva billetera</button></div></div>
@@ -615,22 +626,39 @@ function openCat(c){
   bindPickers(dl,o);const st=()=>dl.querySelectorAll('#ct button').forEach(b=>b.classList.toggle('on',b.dataset.v===o.type));st();dl.querySelector('#ct').onclick=e=>{const b=e.target.closest('button');if(b){o.type=b.dataset.v;st()}};
   const del=dl.querySelector('#fdel');if(del)del.onclick=()=>{const used=S.tx.filter(t=>t.cat===o.id),alt=S.cats.find(x=>x.id!==o.id&&!x.kind&&x.type===o.type&&/^otros/i.test(x.name))||S.cats.find(x=>x.id!==o.id&&!x.kind&&x.type===o.type);
    if(!alt)return dl.querySelector('#ferr').textContent='Necesitas al menos una categoría de este tipo.';
-   confirmBox('¿Eliminar “'+esc(o.name)+'”?',used.length?`Sus ${used.length} transacciones pasarán a “${esc(alt.name)}”.`:'No tiene transacciones.','Eliminar',()=>{used.forEach(t=>t.cat=alt.id);S.cats=S.cats.filter(x=>x.id!==o.id);S.budgets=S.budgets.filter(b=>b.cat!==o.id);commit(used.map(t=>t.date));toast('Categoría eliminada')})};
+   confirmBox('¿Eliminar “'+esc(o.name)+'”?',used.length?`Sus ${used.length} transacciones pasarán a “${esc(alt.name)}”.`:'No tiene transacciones.','Eliminar',()=>{used.forEach(t=>t.cat=alt.id);S.cats=S.cats.filter(x=>x.id!==o.id);S.budgets.forEach(b=>{b.cats=b.cats.filter(c=>c!==o.id)});commit(used.map(t=>t.date));toast('Categoría eliminada')})};
   dl.querySelector('#f').onsubmit=e=>{e.preventDefault();const name=dl.querySelector('#cn').value.trim();if(!name)return dl.querySelector('#ferr').textContent='Ponle un nombre.';
    if(!isNew&&o.type!==c.type&&S.tx.some(t=>t.cat===o.id))return dl.querySelector('#ferr').textContent='No puedes cambiar el tipo de una categoría con transacciones.';
    o.name=name;const i=S.cats.findIndex(x=>x.id===o.id);i<0?S.cats.push(o):S.cats[i]=o;closeM();ui.catTab=o.type;commit(true);toast('Categoría guardada')}})}
 
 function openBudget(b){
- const isNew=!b,o=b?{...b}:{id:uid(),cat:'all',wallet:'all',amount:''};
- modal(`<form class="mf" id="f" novalidate><h2>${isNew?'Nuevo presupuesto mensual':'Editar presupuesto'}</h2>
- <label class="big"><span>Límite por mes</span><input id="ba" inputmode="decimal" value="${esc(String(o.amount).replace('.',','))}" placeholder="0" autofocus></label>
- <label><span>Categoría</span><select id="bc"><option value="all">Todos los gastos</option>${S.cats.filter(c=>!c.kind&&c.type==='exp').map(c=>`<option value="${esc(c.id)}" ${o.cat===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
- <label><span>Billetera</span><select id="bw"><option value="all">Todas las billeteras</option>${walletOpts(o.wallet)}</select></label><p class="err" id="ferr"></p>
+ const isNew=!b,o=b?{...b,cats:[...b.cats]}:{id:uid(),name:'',cats:[],wallet:'all',amount:'',period:'month',group:''};
+ let mode=!o.cats.length?'all':o.cats[0]===REST?'rest':'pick';const sel=new Set(mode==='pick'?o.cats:[]);
+ const groups=[...new Set(S.budgets.map(x=>x.group).filter(Boolean))];
+ const ecats=S.cats.filter(c=>!c.kind&&c.type==='exp'&&c.id!=='c-adj-out').sort((x,y)=>x.name.localeCompare(y.name,'es'));
+ modal(`<form class="mf" id="f" novalidate><h2>${isNew?'Nuevo presupuesto':'Editar presupuesto'}</h2>
+ <div class="seg" id="bp"><button type="button" data-v="month">Mensual</button><button type="button" data-v="year">Anual</button></div>
+ <label class="big"><span id="bal">Límite</span><input id="ba" inputmode="decimal" value="${esc(String(o.amount).replace('.',','))}" placeholder="0" autofocus></label>
+ <div class="two"><label><span>Nombre (opcional)</span><input id="bn" maxlength="40" value="${esc(o.name)}" placeholder="Ej.: Varios"></label><label><span>Grupo (opcional)</span><input id="bg" maxlength="40" list="bgl" value="${esc(o.group)}" placeholder="Ej.: Tarjeta"></label></div><datalist id="bgl">${groups.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
+ <label><span>Billetera</span><select id="bw"><option value="all">Todas (las que cuentan en el total)</option>${walletOpts(o.wallet)}</select></label>
+ <div class="fl"><span>Qué gastos cuenta</span><div class="seg" id="bm"><button type="button" data-v="all">Todos</button><button type="button" data-v="pick">Elegir categorías</button><button type="button" data-v="rest">Lo que no tenga otro presupuesto</button></div></div>
+ <div class="cgrid" id="bc" style="max-height:260px"></div>
+ <p class="err" id="ferr"></p>
  <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}Eliminar</button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
-  dl.querySelector('#bc').value=o.cat;dl.querySelector('#bw').value=o.wallet;
-  const del=dl.querySelector('#fdel');if(del)del.onclick=()=>{const old={...o};S.budgets=S.budgets.filter(x=>x.id!==o.id);closeM();commit([]);toast('Presupuesto eliminado',()=>{S.budgets.push(old);commit([])})};
-  dl.querySelector('#f').onsubmit=e=>{e.preventDefault();const a=parseAmt(dl.querySelector('#ba').value);if(!(a>0))return dl.querySelector('#ferr').textContent='Escribe un límite mayor que cero.';
-   Object.assign(o,{amount:a,cat:dl.querySelector('#bc').value,wallet:dl.querySelector('#bw').value});const i=S.budgets.findIndex(x=>x.id===o.id);i<0?S.budgets.push(o):S.budgets[i]=o;closeM();commit([]);toast('Presupuesto guardado')}})}
+  const q=x=>dl.querySelector(x);q('#bw').value=o.wallet;
+  const draw=()=>{dl.querySelectorAll('#bp button').forEach(x=>x.classList.toggle('on',x.dataset.v===o.period));q('#bal').textContent=o.period==='year'?'Límite por año':'Límite por mes';
+   dl.querySelectorAll('#bm button').forEach(x=>x.classList.toggle('on',x.dataset.v===mode));
+   q('#bc').style.display=mode==='pick'?'':'none';
+   q('#bc').innerHTML=ecats.map(c=>`<button type="button" data-id="${esc(c.id)}" class="${sel.has(c.id)?'on':''}">${bub(c.icon,c.color,c.name)}<span>${esc(c.name)}</span></button>`).join('')};
+  draw();
+  q('#bp').onclick=e=>{const x=e.target.closest('button');if(x){o.period=x.dataset.v;draw()}};
+  q('#bm').onclick=e=>{const x=e.target.closest('button');if(x){mode=x.dataset.v;draw()}};
+  q('#bc').onclick=e=>{const x=e.target.closest('button');if(!x)return;const id=x.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);x.classList.toggle('on')};
+  const del=q('#fdel');if(del)del.onclick=()=>{const old={...b};S.budgets=S.budgets.filter(x=>x.id!==o.id);closeM();commit([]);toast('Presupuesto eliminado',()=>{S.budgets.push(old);commit([])})};
+  q('#f').onsubmit=e=>{e.preventDefault();const a=parseAmt(q('#ba').value);if(!(a>0))return q('#ferr').textContent='Escribe un límite mayor que cero.';
+   if(mode==='pick'&&!sel.size)return q('#ferr').textContent='Elige al menos una categoría.';
+   Object.assign(o,{amount:a,name:q('#bn').value.trim(),group:q('#bg').value.trim(),wallet:q('#bw').value,cats:mode==='all'?[]:mode==='rest'?[REST]:[...sel]});
+   const i=S.budgets.findIndex(x=>x.id===o.id);i<0?S.budgets.push(o):S.budgets[i]=o;closeM();commit([]);toast('Presupuesto guardado')}})}
 
 /* ---------- datos de ejemplo ---------- */
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -664,7 +692,7 @@ function sampleData(){
   if(k===0&&ok(4))T('w-cc','c-repay',100000,D(4),'Segunda devolución',{with:'Papá'});
  }
  const nx=new Date(now.getFullYear(),now.getMonth()+1,5);T('w-cc','c-arriendo',420000,ds(nx),'Arriendo departamento');
- d.budgets=[{id:'b1',cat:'all',wallet:'all',amount:R(900000)},{id:'b2',cat:'c-comida',wallet:'all',amount:R(110000)},{id:'b3',cat:'c-super',wallet:'all',amount:R(240000)},{id:'b4',cat:'c-entret',wallet:'all',amount:R(40000)},{id:'b5',cat:'c-transp',wallet:'all',amount:R(70000)}];
+ d.budgets=[{id:'b2',cats:['c-comida'],wallet:'all',amount:R(110000),period:'month'},{id:'b3',cats:['c-super'],wallet:'all',amount:R(240000),period:'month'},{id:'b4',cats:['c-entret'],wallet:'all',amount:R(40000),period:'month'},{id:'b5',cats:['c-transp'],wallet:'all',amount:R(70000),period:'month'}];
  return d}
 
 
@@ -755,7 +783,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205121359';
+const BUILD='20261205124011';
 let fbAuth=null,fbUser=null,unsub=null;
 function gate(show,msg){$('#gate').hidden=!show;if(msg!==undefined)$('#gmsg').textContent=msg}
 function fbErr(e){const c=(e&&e.code)||'';return({'auth/invalid-email':'Ese correo no es válido.','auth/missing-password':'Escribe tu contraseña.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/email-already-in-use':'Ya existe una cuenta con ese correo: entra con él.','auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'No hay una cuenta con ese correo.','auth/too-many-requests':'Demasiados intentos. Espera un momento.','auth/popup-blocked':'El navegador bloqueó la ventana de Google. Prueba con correo y contraseña.','auth/popup-closed-by-user':'Cerraste la ventana de Google antes de terminar.','auth/unauthorized-domain':'Este sitio aún no está autorizado en Firebase.','auth/network-request-failed':'Sin conexión a internet.'})[c]||'No se pudo entrar ('+c+').'}
