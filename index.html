@@ -146,6 +146,8 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 
 <style>
 /* Informe, presupuesto, billeteras, categorías, deudas, ajustes */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}.grid2 .stat b{font-size:clamp(16px,4.6vw,28px)}.grid2 .stat small{line-height:1.25;display:block;margin-bottom:4px}
+.sum.sum2{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sum.sum2 .net{grid-column:auto!important}.sum.sum2 b{font-size:clamp(16px,4.6vw,26px)}.sum.sum2 small{line-height:1.25}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .stat{padding:16px 18px}.stat small{color:var(--mut);font-size:13px;display:block}.stat b{font-size:clamp(20px,2.4vw,28px);font-variant-numeric:tabular-nums;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
 .pad{padding:18px 20px}
@@ -488,7 +490,7 @@ const sampleBanner=()=>S.sample?`<div class="banner"><span>Estás viendo <b>dato
 function vTx(){
  if(!S.wallets.length)return emptyBox('Empieza por tu primera billetera','Una billetera es donde vive tu dinero: efectivo, cuenta corriente o tarjeta. Después anota cada gasto.',`<button class="btn pri" data-act="newwallet">${ico('plus')}Crear billetera</button><button class="btn" data-act="sample">Probar con datos de ejemplo</button>`);
  const list=txs(),st=periodStats(ui.wallet);
- let h=sampleBanner()+`<div class="card sum sum3"><div class="net"><small>Gastado${ui.q||ui.catF?' (sin filtros)':''}</small><b class="exp">${fm(st.sp)}</b></div><div><small>Promedio por día</small><b>${fm(st.avg)}</b></div><div><small>${prevLabel()||'Transacciones'}</small><b>${ui.mode==='all'?list.length:diffTxt(st.sp,st.prev)}</b></div></div>`;
+ let h=sampleBanner()+`<div class="card sum sum2"><div class="net"><small>Gastado${ui.q||ui.catF?' (sin filtros)':''}</small><b class="exp">${fm(st.sp)}</b></div><div><small>${prevLabel()||'Transacciones'}</small><b>${ui.mode==='all'?list.length:diffTxt(st.sp,st.prev)}</b></div></div>`;
  const cf=ui.catF?catById(ui.catF):null;
  h+=`<div class="bar"><div class="seg" role="group" aria-label="Agrupar"><button class="${ui.group==='date'?'on':''}" data-act="group" data-v="date">Por fecha</button><button class="${ui.group==='cat'?'on':''}" data-act="group" data-v="cat">Por categoría</button></div><span class="mut" style="font-size:14px">${cf?`<button class="chip" data-act="clearcat">${esc(cf.name)} ${ico('x')}</button> `:''}${list.length} transacci${list.length===1?'ón':'ones'}</span></div>`;
  if(!list.length)return h+emptyBox(ui.q||cf?'Nada coincide con tu búsqueda':'Sin transacciones en este período',ui.q||cf?'Prueba otra palabra o quita el filtro.':'Anota tu primer gasto, o cambia de período con las flechas de arriba.',`<button class="btn pri" data-act="add">${ico('plus')}Agregar gasto</button>`);
@@ -518,10 +520,9 @@ function vReport(){
  const donut=(title,type,total)=>{const rows=byCat(type);if(!rows.length)return`<div class="card pad"><h2>${title}</h2><p class="mut">Sin ${type==='exp'?'gastos':'ingresos'} en este período.</p></div>`;
   let off=0;const C=2*Math.PI*48;const arcs=rows.map(([id,v])=>{const c=catById(id),len=v/total*C,a=`<circle cx="60" cy="60" r="48" fill="none" stroke="${col(c.color)}" stroke-width="18" stroke-dasharray="${Math.max(len-1.2,.1)} ${C}" stroke-dashoffset="${-off}"><title>${esc(c.name)}: ${fm(v)}</title></circle>`;off+=len;return a}).join('');
   return`<div class="card pad"><h2>${title}</h2><div class="donut"><div class="dw"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--sf2)" stroke-width="18"/>${arcs}</svg><div class="c"><small>Total</small><b class="${type}">${fm(total)}</b></div></div><ul class="cl">${rows.map(([id,v])=>{const c=catById(id);return`<li><button data-act="repcat" data-id="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/total*100)}%</em></span><b>${fm(v)}</b></button></li>`}).join('')}</ul></div></div>`};
- draws=[()=>drawBars($('#bars'),bucket)];
+ draws=[];
  return sampleBanner()+`
- <div class="grid3"><div class="card stat"><small>Gastado</small><b class="exp">${fm(exp)}</b></div><div class="card stat"><small>Promedio por día</small><b>${fm(st.avg)}</b></div><div class="card stat"><small>${prevLabel()||'Transacciones'}</small><b>${ui.mode==='all'?list.length:diffTxt(exp,st.prev)}</b></div></div>
- <div class="card pad" style="margin:14px 0"><div class="bar" style="margin:0 0 6px"><h2 style="margin:0">Gastos ${ui.mode==='month'||ui.mode==='week'?'por día':'por mes'}</h2><div class="leg"><span><i style="background:var(--exp)"></i>Total ${fm(exp)}</span></div></div><div class="fig"><svg id="bars" role="img" aria-label="Gráfico de barras de gastos"></svg></div></div>
+ <div class="grid2"><div class="card stat"><small>Gastado</small><b class="exp">${fm(exp)}</b></div><div class="card stat"><small>${prevLabel()||'Transacciones'}</small><b>${ui.mode==='all'?list.length:diffTxt(exp,st.prev)}</b></div></div>
  <div class="bar"><div class="seg"><button class="${ui.repPar?'':'on'}" data-act="reppar" data-v="0">Subcategorías</button><button class="${ui.repPar?'on':''}" data-act="reppar" data-v="1">Categorías padre</button></div></div>
  ${donut('Gastos por categoría','exp',exp)}
  <p class="mut" style="font-size:13px;margin-top:14px">El informe no cuenta gastos marcados “fuera de informes” ni billeteras fuera del total. Toca una categoría para ver sus transacciones.</p>`}
@@ -891,7 +892,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205151809';
+const BUILD='20261205195720';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
