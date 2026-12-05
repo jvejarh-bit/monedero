@@ -541,7 +541,7 @@ function vReport(){
  ${kpiRow(exp,st.prev,list.length)}
  <div class="bar"><div class="seg"><button class="${ui.repPar?'':'on'}" data-act="reppar" data-v="0">Subcategorías</button><button class="${ui.repPar?'on':''}" data-act="reppar" data-v="1">Categorías padre</button></div></div>
  ${donut('Gastos por categoría','exp',exp)}
- <p class="mut" style="font-size:13px;margin-top:14px">El informe no cuenta gastos marcados “fuera de informes” ni billeteras fuera del total. Toca una categoría para ver sus transacciones.</p>`}
+ `}
 function drawBars(el,data){if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
  const narrow=W<520,pl=narrow?6:52,pr=6,pt=10,pb=24,max=Math.max(1,...data.map(d=>Math.max(d.inc,d.exp))),n=data.length,bw=(W-pl-pr)/n,ih=H-pt-pb,y=v=>pt+ih*(1-v/max);
  let s='';for(let i=0;i<=4;i++){const v=max*i/4,yy=y(v);s+=`<line class="gl" x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}"/>`;if(!narrow)s+=`<text class="tx" x="${pl-8}" y="${yy+4}" text-anchor="end">${fmK(v)}</text>`}
@@ -929,7 +929,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205201305';
+const BUILD='20261205201439';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
