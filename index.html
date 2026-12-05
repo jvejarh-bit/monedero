@@ -267,8 +267,10 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .pbar{display:block;height:4px;border-radius:99px;background:var(--sf2);margin-top:5px;overflow:hidden;max-width:180px}.pbar i{display:block;height:100%;border-radius:99px}
 .cl span em{margin-left:6px}
 .card{border-radius:18px}.bsum,.bgroup{border-radius:18px}.bgroup{box-shadow:var(--sh)}
-.brow{padding:14px 16px}.brow .bh b{font-size:16px}
-.bwh{margin:20px 6px 8px}.bwh b{font-size:15px}
+.brow{padding:10px 16px 12px;gap:7px}.brow .bh{gap:12px}.brow .bh b{font-size:16px;line-height:1.25}.brow .bh small{font-size:13px;line-height:1.3}.brow .bh .bub{width:40px;height:40px}.brow .bh .bub svg{width:20px;height:20px}.brow .br{text-align:right}.brow .br b{font-size:16px;font-variant-numeric:tabular-nums}
+.brow .track{height:6px;margin-left:52px}.brow .track>u{top:-3px;bottom:-3px}.brow.kid{padding-left:30px}.brow.kid::before{left:20px}
+.bgroup{padding:0;margin-bottom:10px}.bsum{padding:12px 16px 14px!important;margin-bottom:10px}.bsum .bstats{margin-top:8px}.bsum .bg{max-width:250px}.bsum .bgc small{font-size:13px}.bsum .bgc b{font-size:clamp(26px,7.4vw,34px)}.brow .br small{display:block;margin-top:1px}.bsum .btn.sm{min-height:36px}
+.bwh{margin:14px 6px 8px}.bwh b{font-size:15px}
 .set .card{border-radius:18px}.set h2{font-size:17px}
 
 .ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.ptabs button{border:1px solid var(--line);background:var(--sf2);border-radius:99px;min-height:40px;padding:0 14px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px}.ptabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}.ptabs svg{width:16px;height:16px}
@@ -625,8 +627,8 @@ function vBudget(){
   const gauge=`<svg viewBox="10 14 180 92" role="img" aria-label="Gastado ${Math.round(sp/lim*100)} por ciento"><path d="M20 102a80 80 0 0 1 160 0" fill="none" stroke="var(--sf2)" stroke-width="6" stroke-linecap="round"/><path d="M20 102a80 80 0 0 1 160 0" fill="none" stroke="${over?'var(--exp)':'var(--pri)'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${p*C} ${C}"/>${p>0&&p<1?`<circle cx="${100-Math.cos(Math.PI*p)*80}" cy="${102-Math.sin(Math.PI*p)*80}" r="5.5" fill="var(--sf)" stroke="${over?'var(--exp)':'var(--pri)'}" stroke-width="2.5"/>`:''}</svg>`;
   return`<div class="card pad bsum"><div class="bg">${gauge}<div class="bgc"><small>${over?'Te excediste en':'Cantidad que puedes gastar'}</small><b class="${over?'exp':'inc2'}">${fm(Math.abs(left))}</b></div></div>
   <div class="bstats"><div><b>${fm(lim)}</b><small>Presupuesto total</small></div><div><b>${fm(sp)}</b><small>Total gastado</small></div><div><b>${q.isCur?q.daysLeft+' día'+(q.daysLeft===1?'':'s'):'—'}</b><small>${pp==='year'?'Fin de año':'Fin de mes'}</small></div></div>
-  <div style="text-align:center;margin-top:12px"><button class="btn sm pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button></div></div>
-  ${W==='all'?[...new Set(top.map(r=>r.b.wallet))].map(w=>{const tw=top.filter(r=>r.b.wallet===w),wl=tw.reduce((x,r)=>x+r.b.amount,0),wsp=tw.reduce((x,r)=>x+r.sp,0),wo=w==='all'?{name:'Todas las billeteras',icon:'wallet',color:'#18924d'}:walById(w);return`<div class="bwh">${bub(wo.icon,wo.color,wo.name,'sm')}<b>${esc(wo.name)}</b><span>${fm(wsp)} de ${fm(wl)}</span></div>`+tw.map(r=>`<div class="card bgroup">${row(r)}${r.kids.map(k=>row(k,true)).join('')}</div>`).join('')}).join(''):top.map(r=>`<div class="card bgroup">${row(r)}${r.kids.map(k=>row(k,true)).join('')}</div>`).join('')}`};
+  <div style="text-align:center;margin-top:10px"><button class="btn sm pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button></div></div>
+  ${W==='all'?[...new Set(top.map(r=>r.b.wallet))].map(w=>{const tw=top.filter(r=>r.b.wallet===w),wl=tw.reduce((x,r)=>x+r.b.amount,0),wsp=tw.reduce((x,r)=>x+r.sp,0),wo=w==='all'?{name:'Todas las billeteras',icon:'wallet',color:'#18924d'}:walById(w);return`<div class="bwh">${bub(wo.icon,wo.color,wo.name,'sm')}<b>${esc(wo.name)}</b><span>${fm(wsp)} de ${fm(wl)}</span></div>`+`<div class="card bgroup">${tw.map(r=>row(r)+r.kids.map(k=>row(k,true)).join('')).join('')}</div>`}).join(''):`<div class="card bgroup">${top.map(r=>row(r)+r.kids.map(k=>row(k,true)).join('')).join('')}</div>`}`};
  const per=pp=>pp==='year'?'Este año · '+yr:'Este mes · '+MES[a.getMonth()]+' '+yr;
  const ps=['month','year'].filter(pp=>bs.some(b=>b.period===pp));
  return`${tabs}${ps.map(pp=>(ps.length>1?`<div class="wsec">${pp==='year'?'Anuales':'Mensuales'}</div>`:'')+section(pp)).join('')}
@@ -983,7 +985,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205204822';
+const BUILD='20261205205242';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
