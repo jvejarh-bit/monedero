@@ -635,13 +635,13 @@ function openTx(t,preset){
    const key=G=>G.p?G.p.id:'_';
    if(!gs.some(G=>key(G)===pg)){const cur=d.cat&&gs.find(G=>(G.p&&G.p.id===d.cat)||G.cs.some(c=>c.id===d.cat));pg=cur?key(cur):(gs[0]?key(gs[0]):'_')}
    dl.querySelector('#fpt').innerHTML=gs.length>1?gs.map(G=>`<button type="button" data-g="${esc(key(G))}" class="${key(G)===pg?'on':''}">${G.p?esc(G.p.name):'Otras'}</button>`).join(''):'';
-   const G=gs.find(x=>key(x)===pg)||{cs:[]};
+   const G=gs.find(x=>key(x)===pg)||{cs:[]};const use={};S.tx.forEach(x=>use[x.cat]=(use[x.cat]||0)+1);G.cs=G.cs.slice().sort((x,y)=>(use[y.id]||0)-(use[x.id]||0));
    dl.querySelector('#fc').innerHTML=(G.cs.length?'':(G.p&&G.pin?tile(G.p,'cgp'):''))+G.cs.map(c=>tile(c)).join('');
   };
   drawCats();
   dl.querySelector('#fw').onchange=()=>{pg=null;drawCats()};
   dl.querySelector('#fpt').onclick=e=>{const b=e.target.closest('button');if(b){pg=b.dataset.g;drawCats()}};
-  dl.querySelector('#fc').onclick=e=>{const b=e.target.closest('button');if(b){d.cat=b.dataset.id;dl.querySelectorAll('#fc button').forEach(x=>x.classList.toggle('on',x===b))}};
+  dl.querySelector('#fc').onclick=e=>{const b=e.target.closest('button');if(b){d.cat=b.dataset.id;dl.querySelectorAll('#fc button').forEach(x=>x.classList.toggle('on',x===b));const act=dl.querySelector('.act');setTimeout(()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();dl.scrollTo({top:dl.scrollHeight,behavior:'smooth'});act&&act.scrollIntoView({behavior:'smooth',block:'end'})},60)}};
   const del=dl.querySelector('#fdel');if(del)del.onclick=()=>{const old=S.tx.find(x=>x.id===d.id);S.tx=S.tx.filter(x=>x.id!==d.id);closeM();commit([old.date]);toast('Gasto eliminado',()=>{S.tx.push(old);commit([old.date])})};
   dl.querySelector('#f').onsubmit=e=>{e.preventDefault();const err=dl.querySelector('#ferr');
    const amount=parseAmt(dl.querySelector('#fa').value),date=dl.querySelector('#fd').value,w=dl.querySelector('#fw').value,who=d.with||'';
@@ -849,7 +849,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205135240';
+const BUILD='20261205135620';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
