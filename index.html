@@ -211,6 +211,8 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .cgrid button{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:1px solid transparent;border-radius:12px;background:none;font-size:13px;font-weight:600;color:var(--ink);line-height:1.2;min-height:76px}
 .cgrid button:hover{background:var(--sf2)}
 .cgrid button.on{border-color:var(--pri);background:var(--pris)}
+.cgh{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--mut);padding:8px 4px 0;text-transform:none}
+.cgh2{font-size:15px;font-weight:700;margin:16px 2px 8px;color:var(--mut)}
 .igrid{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:6px}
 .igrid button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--sf2);display:grid;place-items:center}
 .igrid button.on{border-color:var(--pri);background:var(--pris);color:var(--pri)}
@@ -310,7 +312,7 @@ function norm(d){
  o.sample=!!d.sample;
  const str=(v,n)=>String(v??'').slice(0,n);
  if(Array.isArray(d.cats)&&d.cats.length){
-  o.cats=d.cats.filter(c=>c&&c.id&&c.name).map(c=>{const r={id:str(c.id,40),name:str(c.name,40),type:c.type==='inc'?'inc':'exp',icon:ICONS.includes(c.icon)?c.icon:'receipt',color:col(c.color)};if(KINDS.includes(c.kind))r.kind=c.kind;return r});
+  o.cats=d.cats.filter(c=>c&&c.id&&c.name).map(c=>{const r={id:str(c.id,40),name:str(c.name,40),type:c.type==='inc'?'inc':'exp',icon:ICONS.includes(c.icon)?c.icon:'receipt',color:col(c.color)};if(KINDS.includes(c.kind))r.kind=c.kind;if(c.wallet)r.wallet=str(c.wallet,40);if(c.group)r.group=str(c.group,40);return r});
   SYS.forEach(s=>{if(!o.cats.some(c=>c.id===s.id))o.cats.push({...s})});
  }
  if(Array.isArray(d.wallets))o.wallets=d.wallets.filter(w=>w&&w.id&&w.name).map(w=>({id:str(w.id,40),name:str(w.name,40),icon:ICONS.includes(w.icon)?w.icon:'wallet',color:col(w.color),init:+w.init||0,excl:!!w.excl}));
@@ -319,7 +321,7 @@ function norm(d){
  return o}
 
 let S=blank();
-const ui={route:'transacciones',wallet:'all',mode:'month',anchor:today(),q:'',catF:null,group:'date',catTab:'exp'};
+const ui={route:'transacciones',wallet:'all',mode:'month',anchor:today(),q:'',catF:null,group:'date',catTab:'exp',catWal:'all'};
 try{const g=localStorage.getItem('monedero.group');if(g==='cat'||g==='date')ui.group=g}catch(e){}
 
 /* ---------- guardado: cuenta (db) o este navegador ---------- */
@@ -508,10 +510,14 @@ function vWallets(){
 
 function vCats(){
  const tab=ui.catTab,cnt={};S.tx.forEach(t=>cnt[t.cat]=(cnt[t.cat]||0)+1);
- const list=S.cats.filter(c=>tab==='debt'?KINDS.includes(c.kind)&&c.kind!=='tr':!c.kind&&c.type===tab);
+ if(ui.catWal!=='all'&&!S.wallets.some(w=>w.id===ui.catWal))ui.catWal='all';
+ const list=S.cats.filter(c=>(tab==='debt'?KINDS.includes(c.kind)&&c.kind!=='tr':!c.kind&&c.type===tab)&&(ui.catWal==='all'||!c.wallet||c.wallet===ui.catWal));
+ const card=c=>`<button class="cb" ${tab==='debt'?'disabled':`data-act="cat" data-id="${esc(c.id)}"`}>${bub(c.icon,c.color,c.name)}<span><b>${esc(c.name)}</b><small>${cnt[c.id]||0} transacciones${ui.catWal==='all'&&c.wallet?' · '+esc(walById(c.wallet).name):''}</small></span></button>`;
+ const wsel=S.wallets.length?`<div class="seg" style="margin-bottom:12px">${[['all','Todas las billeteras']].concat(S.wallets.map(w=>[w.id,w.name])).map(([k,l])=>`<button class="${ui.catWal===k?'on':''}" data-act="catwal" data-v="${esc(k)}">${esc(l)}</button>`).join('')}</div>`:'';
+ const gs=tab==='debt'?[{g:'',cs:list}]:groupCats(list),multi=gs.length>1||gs[0]&&gs[0].g;
  return`<h1>Categorías</h1><div class="bar" style="margin-top:0"><div class="seg">${[['exp','Gastos'],['inc','Ingresos'],['debt','Deudas y préstamos']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="cattab" data-v="${k}">${l}</button>`).join('')}</div>${tab!=='debt'?`<button class="btn sm pri" data-act="newcat">${ico('plus')}Nueva categoría</button>`:''}</div>
  ${tab==='debt'?'<p class="mut" style="margin-top:0">Estas categorías son fijas: con ellas se calculan tus deudas y préstamos.</p>':''}
- <div class="cg">${list.map(c=>`<button class="cb" ${tab==='debt'?'disabled':`data-act="cat" data-id="${esc(c.id)}"`}>${bub(c.icon,c.color,c.name)}<span><b>${esc(c.name)}</b><small>${cnt[c.id]||0} transacciones</small></span></button>`).join('')}</div>`}
+ ${tab!=='debt'?wsel:''}${gs.map(G=>(multi?`<div class="cgh2">${esc(G.g||'Generales (todas las billeteras)')}</div>`:'')+`<div class="cg">${G.cs.map(card).join('')}</div>`).join('')}`}
 
 function debtsData(){const P={};S.tx.forEach(t=>{const k=catById(t.cat).kind;if(!['debt','repay','loan','collect'].includes(k))return;const p=t.with||'Sin nombre';P[p]??={owe:0,paid:0,lent:0,got:0};P[p][{debt:'owe',repay:'paid',loan:'lent',collect:'got'}[k]]+=t.amount});return P}
 function vDebts(){
@@ -551,12 +557,13 @@ let tT;function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${esc(msg
 function confirmBox(title,text,ok,fn){modal(`<div class="mf"><h2>${title}</h2><p style="margin:0">${text}</p><div class="act"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="ok" style="background:var(--exp);border-color:var(--exp)">${ok}</button></div></div>`,d=>d.querySelector('#ok').onclick=()=>{closeM();fn()})}
 const walletOpts=sel=>S.wallets.map(w=>`<option value="${esc(w.id)}" ${w.id===sel?'selected':''}>${esc(w.name)}</option>`).join('');
 const tabOf=c=>c.kind&&c.kind!=='tr'?'debt':c.type;
+function groupCats(cs){const order=[],m=new Map();cs.forEach(c=>{const g=c.group||'';if(!m.has(g)){m.set(g,[]);order.push(g)}m.get(g).push(c)});order.sort((a,b)=>(a===''?1:0)-(b===''?1:0));return order.map(g=>({g,cs:m.get(g)}))}
 
 function openTx(t,preset){
  if(!S.wallets.length){toast('Primero crea una billetera');openWallet();return}
  if(t&&t.tid){openTransfer(t.tid);return}
  const isNew=!t,d=t?{...t}:{id:uid(),amount:'',cat:null,wallet:ui.wallet!=='all'?ui.wallet:S.wallets[0].id,date:today(),note:'',with:'',excl:false,ts:Date.now(),...preset};
- let tab=d.cat?tabOf(catById(d.cat)):'exp';
+ let tab=d.cat?tabOf(catById(d.cat)):'exp';const origCat=t?t.cat:null;
  const amtStr=d.amount===''?'':String(d.amount).replace('.',',');
  modal(`<form class="mf" id="f" novalidate><h2>${isNew?'Nueva transacción':'Editar transacción'}</h2>
  <div class="seg" id="tt">${[['exp','Gasto'],['inc','Ingreso'],['debt','Deuda / préstamo']].map(([k,l])=>`<button type="button" data-v="${k}">${l}</button>`).join('')}</div>
@@ -569,10 +576,12 @@ function openTx(t,preset){
  <p class="err" id="ferr"></p>
  <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}Eliminar</button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
   const drawCats=()=>{dl.querySelectorAll('#tt button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));
-   const cs=S.cats.filter(c=>c.kind!=='tr'&&tabOf(c)===tab);if(!cs.some(c=>c.id===d.cat))d.cat=null;
-   dl.querySelector('#fc').innerHTML=cs.map(c=>`<button type="button" data-id="${esc(c.id)}" class="${c.id===d.cat?'on':''}">${bub(c.icon,c.color,c.name)}<span>${esc(c.name)}</span></button>`).join('');
+   const wsel=dl.querySelector('#fw').value,cs=S.cats.filter(c=>c.kind!=='tr'&&tabOf(c)===tab&&(!c.wallet||c.wallet===wsel||c.id===origCat));if(!cs.some(c=>c.id===d.cat))d.cat=null;
+   const gs=groupCats(cs),multi=gs.length>1||gs[0]&&gs[0].g;
+   dl.querySelector('#fc').innerHTML=gs.map(G=>(multi?`<div class="cgh">${esc(G.g||'Generales')}</div>`:'')+G.cs.map(c=>`<button type="button" data-id="${esc(c.id)}" class="${c.id===d.cat?'on':''}">${bub(c.icon,c.color,c.name)}<span>${esc(c.name)}</span></button>`).join('')).join('');
    dl.querySelector('#fwl').textContent=tab==='debt'?'Con quién':'Con quién (opcional)'};
   drawCats();
+  dl.querySelector('#fw').onchange=drawCats;
   dl.querySelector('#tt').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.v;drawCats()}};
   dl.querySelector('#fc').onclick=e=>{const b=e.target.closest('button');if(b){d.cat=b.dataset.id;dl.querySelectorAll('#fc button').forEach(x=>x.classList.toggle('on',x===b))}};
   const del=dl.querySelector('#fdel');if(del)del.onclick=()=>{const old=S.tx.find(x=>x.id===d.id);S.tx=S.tx.filter(x=>x.id!==d.id);closeM();commit([old.date]);toast('Transacción eliminada',()=>{S.tx.push(old);commit([old.date])})};
@@ -618,10 +627,13 @@ function openWallet(w){
    Object.assign(o,{name,init:dl.querySelector('#wneg').checked?-init:init,excl:dl.querySelector('#wex').checked});const i=S.wallets.findIndex(x=>x.id===o.id);i<0?S.wallets.push(o):S.wallets[i]=o;closeM();commit([]);toast(isNew?'Billetera creada':'Billetera actualizada')}})}
 
 function openCat(c){
- const isNew=!c,o=c?{...c}:{id:'c-'+uid(),name:'',type:ui.catTab==='inc'?'inc':'exp',icon:'sparkles',color:'#2d9cdb'};
+ const isNew=!c,o=c?{...c}:{id:'c-'+uid(),name:'',type:ui.catTab==='inc'?'inc':'exp',icon:'sparkles',color:'#2d9cdb',wallet:ui.catWal!=='all'?ui.catWal:''};
+ const cgroups=[...new Set(S.cats.map(x=>x.group).filter(Boolean))];
  modal(`<form class="mf" id="f" novalidate><h2>${isNew?'Nueva categoría':'Editar categoría'}</h2>
  <div class="seg" id="ct"><button type="button" data-v="exp">Gasto</button><button type="button" data-v="inc">Ingreso</button></div>
- <label><span>Nombre</span><input id="cn" maxlength="40" value="${esc(o.name)}" autofocus></label>${pickers(0,o.icon,o.color)}<p class="err" id="ferr"></p>
+ <label><span>Nombre</span><input id="cn" maxlength="40" value="${esc(o.name)}" autofocus></label>
+ <div class="two"><label><span>Billetera</span><select id="cw"><option value="">Todas las billeteras</option>${walletOpts(o.wallet)}</select></label><label><span>Grupo (opcional)</span><input id="cgp" maxlength="40" list="cgl" value="${esc(o.group||'')}" placeholder="Ej.: Fijos"></label></div><datalist id="cgl">${cgroups.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
+ ${pickers(0,o.icon,o.color)}<p class="err" id="ferr"></p>
  <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}Eliminar</button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
   bindPickers(dl,o);const st=()=>dl.querySelectorAll('#ct button').forEach(b=>b.classList.toggle('on',b.dataset.v===o.type));st();dl.querySelector('#ct').onclick=e=>{const b=e.target.closest('button');if(b){o.type=b.dataset.v;st()}};
   const del=dl.querySelector('#fdel');if(del)del.onclick=()=>{const used=S.tx.filter(t=>t.cat===o.id),alt=S.cats.find(x=>x.id!==o.id&&!x.kind&&x.type===o.type&&/^otros/i.test(x.name))||S.cats.find(x=>x.id!==o.id&&!x.kind&&x.type===o.type);
@@ -629,7 +641,7 @@ function openCat(c){
    confirmBox('¿Eliminar “'+esc(o.name)+'”?',used.length?`Sus ${used.length} transacciones pasarán a “${esc(alt.name)}”.`:'No tiene transacciones.','Eliminar',()=>{used.forEach(t=>t.cat=alt.id);S.cats=S.cats.filter(x=>x.id!==o.id);S.budgets.forEach(b=>{b.cats=b.cats.filter(c=>c!==o.id)});commit(used.map(t=>t.date));toast('Categoría eliminada')})};
   dl.querySelector('#f').onsubmit=e=>{e.preventDefault();const name=dl.querySelector('#cn').value.trim();if(!name)return dl.querySelector('#ferr').textContent='Ponle un nombre.';
    if(!isNew&&o.type!==c.type&&S.tx.some(t=>t.cat===o.id))return dl.querySelector('#ferr').textContent='No puedes cambiar el tipo de una categoría con transacciones.';
-   o.name=name;const i=S.cats.findIndex(x=>x.id===o.id);i<0?S.cats.push(o):S.cats[i]=o;closeM();ui.catTab=o.type;commit(true);toast('Categoría guardada')}})}
+   o.name=name;const cw=dl.querySelector('#cw').value,cg=dl.querySelector('#cgp').value.trim();if(cw)o.wallet=cw;else delete o.wallet;if(cg)o.group=cg;else delete o.group;const i=S.cats.findIndex(x=>x.id===o.id);i<0?S.cats.push(o):S.cats[i]=o;closeM();ui.catTab=o.type;commit(true);toast('Categoría guardada')}})}
 
 function openBudget(b){
  const isNew=!b,o=b?{...b,cats:[...b.cats]}:{id:uid(),name:'',cats:[],wallet:'all',amount:'',period:'month',group:''};
@@ -754,6 +766,7 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   case'newbudget':openBudget();break;
   case'budget':openBudget(S.budgets.find(x=>x.id===id));break;
   case'cattab':ui.catTab=b.dataset.v;render();break;
+  case'catwal':ui.catWal=b.dataset.v;render();break;
   case'newcat':openCat();break;
   case'cat':openCat(S.cats.find(c=>c.id===id));break;
   case'newdebt':openTx(null,{cat:b.dataset.k});break;
@@ -783,7 +796,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205124011';
+const BUILD='20261205124711';
 let fbAuth=null,fbUser=null,unsub=null;
 function gate(show,msg){$('#gate').hidden=!show;if(msg!==undefined)$('#gmsg').textContent=msg}
 function fbErr(e){const c=(e&&e.code)||'';return({'auth/invalid-email':'Ese correo no es válido.','auth/missing-password':'Escribe tu contraseña.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/email-already-in-use':'Ya existe una cuenta con ese correo: entra con él.','auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'No hay una cuenta con ese correo.','auth/too-many-requests':'Demasiados intentos. Espera un momento.','auth/popup-blocked':'El navegador bloqueó la ventana de Google. Prueba con correo y contraseña.','auth/popup-closed-by-user':'Cerraste la ventana de Google antes de terminar.','auth/unauthorized-domain':'Este sitio aún no está autorizado en Firebase.','auth/network-request-failed':'Sin conexión a internet.'})[c]||'No se pudo entrar ('+c+').'}
