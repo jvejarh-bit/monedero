@@ -1,9 +1,38 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cada persona solo puede leer y escribir sus propios datos.
+    function signed() { return request.auth != null; }
+    function email() { return request.auth.token.email.lower(); }
+    function verified() { return request.auth.token.email_verified == true; }
+    function space(sid) { return get(/databases/$(database)/documents/spaces/$(sid)).data; }
+    function isOwner(sid) { return signed() && space(sid).owner == request.auth.uid; }
+    function isMember(sid) {
+      return signed() && (space(sid).owner == request.auth.uid || (verified() && email() in space(sid).allowed));
+    }
+
+    // Datos antiguos (antes del espacio compartido): solo su dueño.
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if signed() && request.auth.uid == uid;
+    }
+
+    // Espacio compartido: solo el administrador y los correos autorizados (verificados por Google).
+    match /spaces/{sid} {
+      allow read: if signed() && (resource.data.owner == request.auth.uid || (verified() && email() in resource.data.allowed));
+      allow create: if signed() && sid == 'casa' && verified() && email() == 'jvejarh@gmail.com'
+                    && request.resource.data.owner == request.auth.uid;
+      allow update: if signed() && resource.data.owner == request.auth.uid
+                    && request.resource.data.owner == resource.data.owner;
+      match /data/{doc} { allow read, write: if isMember(sid); }
+      match /members/{uid} {
+        allow read: if isMember(sid);
+        allow write: if isMember(sid) && request.auth.uid == uid;
+      }
+    }
+
+    // Cualquiera que entre sin permiso deja una solicitud; solo el administrador la ve.
+    match /accessRequests/{uid} {
+      allow create, update: if signed() && request.auth.uid == uid;
+      allow read, delete: if isOwner('casa');
     }
   }
 }

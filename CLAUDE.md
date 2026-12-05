@@ -11,9 +11,14 @@ El dueño pide cambios en español; respóndele en español.
 5. `git commit` y `git push` a `main`. GitHub Pages publica en ~1 minuto; no hace falta nada más.
 
 ## Datos
-- Los datos del usuario están en Firebase (proyecto `monedero-a8692`, Firestore, región southamerica-west1),
-  en `users/{uid}/data/config` y `users/{uid}/data/tx-AAAA-MM` (`{items:[...]}` por mes).
+- Los datos están en Firebase (proyecto `monedero-a8692`, Firestore, región southamerica-west1), en un espacio
+  compartido `spaces/casa` (administrador: jvejarh@gmail.com; correos autorizados en el campo `allowed`):
+  `spaces/casa/data/config` y `spaces/casa/data/tx-AAAA-MM` (`{items:[...]}` por mes). Los meses se guardan con
+  transacciones de Firestore que mezclan cambios (dos personas pueden anotar a la vez).
+- Quien entra sin autorización deja una solicitud en `accessRequests/{uid}`; el administrador aprueba o rechaza en Ajustes.
+- `users/{uid}/data` es la copia antigua (antes de compartir); no se usa.
 - La app no guarda datos financieros en el teléfono (localStorage solo para preferencias de vista).
 - **Nunca** subas al repo datos del usuario (CSV, JSON de respaldo, etc.): el repo es público.
 - Reglas de seguridad: `firestore.rules` (cópialas en la consola de Firebase si las cambias).
-- Login: Firebase Auth con Google y con correo/contraseña.
+- Login: Firebase Auth con Google y con correo/contraseña (para entrar al espacio compartido el correo debe estar verificado: Google).
+- La app registra solo gastos (sin ingresos, saldos, deudas ni transferencias) y solo usa CLP.

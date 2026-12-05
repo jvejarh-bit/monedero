@@ -195,6 +195,8 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .cb[disabled]{cursor:default;opacity:.85}.cb[disabled]:hover{border-color:var(--line)}
 .dc{padding:16px 18px;display:grid;gap:10px;margin-bottom:12px}
 .set{display:grid;gap:14px;max-width:760px}
+.acl{list-style:none;margin:8px 0 0;padding:0}.acl li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}.acl li span{min-width:0}.acl small{display:block;color:var(--mut);font-size:13px}.acl .row2{gap:6px}
+.dotb{position:relative}.dotb::after{content:"";position:absolute;top:8px;right:calc(50% - 16px);width:9px;height:9px;border-radius:50%;background:var(--exp)}
 .set textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:12px;background:var(--sf2);padding:10px 12px;font:13px/1.45 ui-monospace,monospace;resize:vertical}
 .set .row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
@@ -279,6 +281,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
  <form id="gForm" novalidate><input id="gEmail" type="email" autocomplete="email" placeholder="Correo"><input id="gPass" type="password" autocomplete="current-password" placeholder="Contraseña (mínimo 6 caracteres)"><button class="btn pri" id="gSubmit">Entrar</button></form>
  <button class="lnk" id="gToggle">¿No tienes cuenta? Crear una</button><button class="lnk" id="gReset" style="font-weight:600;color:var(--mut)">Olvidé mi contraseña</button>
  <p class="err" id="gErr"></p>
+ <div id="gNo" hidden style="display:grid;gap:10px"><button class="btn pri" id="gRetry">Volver a intentar</button><button class="btn" id="gOut">Entrar con otra cuenta</button></div>
 </div></div>
 <div id="modal" class="ov" hidden></div>
 <div id="toast" role="status"></div>
@@ -340,6 +343,7 @@ const ui={route:'transacciones',wallet:'all',mode:'month',anchor:today(),q:'',ca
 try{const g=localStorage.getItem('monedero.group');if(g==='cat'||g==='date')ui.group=g}catch(e){}
 
 /* ---------- guardado: cuenta (db) o este navegador ---------- */
+const txKey=t=>JSON.stringify([t.id,t.wallet,t.cat,+t.amount,t.date,t.note||'',t.with||'',!!t.excl,t.tid||'',+t.ts||0]);let base={};
 const LS='monedero.v1';let db=null,me=null,stored=new Set(),dirtyCfg=false,dirtyM=new Set(),saving=false,again=false,saveT=null,syncState='local';
 let noLocal=false,colRef=()=>db.collection('data/users/'+me);
 function saveLocal(){if(noLocal)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
@@ -358,11 +362,18 @@ async function flush(){
  try{
   if(dirtyCfg){dirtyCfg=false;const{tx,...cfg}=S;cfg.updated=Date.now();try{await col.doc('config').set(JSON.parse(JSON.stringify(cfg)))}catch(e){dirtyCfg=true;throw e}}
   for(const m of [...dirtyM]){
-   dirtyM.delete(m);const items=S.tx.filter(t=>t.date.slice(0,7)===m);
-   try{if(items.length){await col.doc('tx-'+m).set({items:JSON.parse(JSON.stringify(items))});stored.add(m)}else if(stored.has(m)){await col.doc('tx-'+m).delete();stored.delete(m)}}
-   catch(e){dirtyM.add(m);throw e}
+   dirtyM.delete(m);const mine=S.tx.filter(t=>t.date.slice(0,7)===m);
+   try{
+    if(db.runTransaction){
+     const ref=col.doc('tx-'+m),bm=base[m]||new Map(),mm=new Map(mine.map(t=>[t.id,txKey(t)]));
+     const dels=new Set([...bm.keys()].filter(id=>!mm.has(id))),ups=mine.filter(t=>bm.get(t.id)!==mm.get(t.id));
+     const res=await db.runTransaction(async tr=>{const d=await tr.get(ref);let items=d.exists?((d.data()||{}).items||[]):[];items=items.filter(t=>!dels.has(t.id));const ix=new Map(items.map((t,i)=>[t.id,i]));ups.forEach(t=>{const c=JSON.parse(JSON.stringify(t));ix.has(t.id)?items[ix.get(t.id)]=c:(ix.set(t.id,items.length),items.push(c))});if(items.length)tr.set(ref,{items});else if(d.exists)tr.delete(ref);return items});
+     base[m]=new Map(res.map(t=>[t.id,txKey(t)]));res.length?stored.add(m):stored.delete(m);
+     if(!dirtyM.has(m)){const nt=norm({tx:res}).tx;S.tx=S.tx.filter(t=>t.date.slice(0,7)!==m).concat(nt)}
+    }else if(mine.length){await col.doc('tx-'+m).set({items:JSON.parse(JSON.stringify(mine))});stored.add(m)}else if(stored.has(m)){await col.doc('tx-'+m).delete();stored.delete(m)}
+   }catch(e){dirtyM.add(m);throw e}
   }
-  setSync('cloud');
+  setSync('cloud');if(!dirtyCfg&&!dirtyM.size&&typeof afterFlush==='function')afterFlush();render();
  }catch(e){
   if(e&&e.code==='unavailable'){setTimeout(flush,1500+Math.random()*1500)}
   else if(e&&e.code==='quota_exceeded'){setSync('err');toast('Se llenó el espacio de tu cuenta: los cambios quedan en este navegador')}
@@ -426,7 +437,7 @@ const people=()=>[...new Set(S.tx.map(t=>t.with).filter(Boolean))].sort();
 /* ---------- barra superior ---------- */
 const NAV=[['transacciones','Transacciones','list'],['informe','Informe','chart-column'],['presupuesto','Presupuesto','target'],['billeteras','Billeteras','wallet'],['categorias','Categorías','tags'],['ajustes','Ajustes','settings']];
 function renderTop(){
- $('#nav').innerHTML=NAV.map(([k,l,i])=>`<a href="#${k}" class="${ui.route===k?'on':''}" aria-label="${l}" title="${l}"${ui.route===k?' aria-current="page"':''}>${ico(i)}<span>${l}</span></a>`).join('');
+ setTimeout(()=>typeof reqBadge==='function'&&reqBadge(),0);$('#nav').innerHTML=NAV.map(([k,l,i])=>`<a href="#${k}" class="${ui.route===k?'on':''}" aria-label="${l}" title="${l}"${ui.route===k?' aria-current="page"':''}>${ico(i)}<span>${l}</span></a>`).join('');
  if(ui.wallet!=='all'&&!S.wallets.some(w=>w.id===ui.wallet))ui.wallet='all';
  const w=ui.wallet==='all'?null:walById(ui.wallet);
  $('#wbub').innerHTML=w?bub(w.icon,w.color,w.name,'sm'):bub('wallet','#18924d','T','sm');
@@ -575,7 +586,7 @@ function vDebts(){
 
 const CURS=[['CLP','Peso chileno'],['ARS','Peso argentino'],['MXN','Peso mexicano'],['COP','Peso colombiano'],['PEN','Sol peruano'],['UYU','Peso uruguayo'],['BOB','Boliviano'],['PYG','Guaraní'],['USD','Dólar estadounidense'],['EUR','Euro'],['GTQ','Quetzal'],['BRL','Real brasileño']];
 function vSettings(){
- return`<div class="set">
+ return`<div class="set">${typeof shareHtml==='function'?shareHtml():''}
  <div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p class="mut" style="font-size:14px;margin:6px 0 0">Tus datos se guardan en tu cuenta (Firebase de Google) y no quedan en el teléfono: entra con la misma cuenta desde cualquier dispositivo. Solo tú puedes leerlos.</p><p style="margin:10px 0 0"><span class="mut" id="whoami"></span> <button class="btn sm" data-act="logout">Cerrar sesión</button></p></div>
  <div class="card pad"><h2>Respaldo</h2><p class="mut" style="font-size:14px;margin-top:0">Copia este texto para guardar un respaldo, o pega uno para restaurarlo.</p><textarea id="exp" readonly aria-label="Respaldo">${esc(JSON.stringify(S))}</textarea><div class="row2" style="margin:10px 0 18px"><button class="btn sm pri" data-act="dl">Descargar respaldo</button><button class="btn sm" data-act="copy">Copiar respaldo</button></div>
  <textarea id="imp" placeholder="Pega aquí un respaldo…" aria-label="Importar respaldo"></textarea><div class="row2" style="margin-top:10px"><button class="btn sm" data-act="import">Restaurar respaldo</button><label class="btn sm" style="position:relative">Abrir archivo de respaldo<input type="file" id="impFile" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><span class="err" id="impErr"></span></div></div>
@@ -812,6 +823,10 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   case'wipe':confirmBox('¿Borrar todos los datos?','Se eliminarán billeteras, transacciones, presupuestos y categorías propias. No se puede deshacer; copia un respaldo en Ajustes si lo necesitas.','Borrar todo',()=>{const cur=S.cur;S=blank();S.cur=cur;ui.wallet='all';ui.catF=null;commit(true);toast('Datos borrados')});break;
   case'dl':{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='monedero-respaldo-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Respaldo descargado');break}
   case'logout':confirmBox('¿Cerrar sesión?','Tus datos quedan guardados en tu cuenta; vuelve a entrar para verlos.','Cerrar sesión',()=>fbAuth&&fbAuth.signOut());break;
+  case'acc-ok':accApprove(b.dataset.uid,b.dataset.email);break;
+  case'acc-no':accReject(b.dataset.uid);break;
+  case'acc-del':accRemove(b.dataset.email);break;
+  case'acc-add':{const v=($('#accEmail')||{}).value||'';accAdd(v);break}
   case'copy':{const ta=$('#exp');navigator.clipboard.writeText(ta.value).then(()=>toast('Respaldo copiado'),()=>{ta.select();toast('Selecciona y copia el texto manualmente')});break}
   case'import':{const v=$('#imp').value.trim();let o;try{o=JSON.parse(v)}catch(_){$('#impErr').textContent='Ese texto no es un respaldo válido.';break}
    if(!o||!Array.isArray(o.tx)||!Array.isArray(o.wallets)){$('#impErr').textContent='Al respaldo le faltan billeteras o transacciones.';break}
@@ -833,8 +848,29 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205133358';
-let fbAuth=null,fbUser=null,unsub=null;
+const BUILD='20261205133800';
+let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
+const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
+function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
+ $('#gmsg').textContent='Tu cuenta '+(u.email||'')+' todavía no tiene acceso a esta app. Le avisamos al administrador: cuando te autorice, toca "Volver a intentar".'}
+function gateLogin(){$('#gGoogle').hidden=false;$('#gForm').hidden=false;$('#gToggle').hidden=false;$('#gReset').hidden=false;document.querySelector('#gate .or').hidden=false;$('#gNo').hidden=true}
+const fmt=ts=>{if(!ts)return'nunca';const d=new Date(ts);return d.getDate()+' '+MES[d.getMonth()].slice(0,3)+' '+d.getFullYear()+', '+pad(d.getHours())+':'+pad(d.getMinutes())};
+function shareHtml(){if(!space)return'';
+ if(!spaceIsOwner)return`<div class="card pad"><h2>App compartida</h2><p style="margin:0">Estás usando la app de ${esc(space.ownerEmail||'')}. Los gastos que anotes los ve también el administrador.</p></div>`;
+ const al=(space.allowed||[]).slice().sort((a,b)=>(a===OWNER_EMAIL?-1:0)-(b===OWNER_EMAIL?-1:0));const mem=Object.values(members);
+ const seen=e=>{const m=mem.find(x=>(x.email||'').toLowerCase()===e);return m?'Última vez: '+fmt(m.lastSeen):'Aún no ha entrado'};
+ return`<div class="card pad"><h2>Acceso compartido</h2><p class="mut" style="font-size:14px;margin-top:0">Solo las cuentas de Google de esta lista pueden ver y anotar gastos. Si alguien más entra, aparece abajo como solicitud y no ve nada hasta que lo apruebes.</p>
+ ${requests.length?`<div class="banner" style="margin:0 0 8px;background:color-mix(in srgb,var(--exp) 14%,var(--sf))"><b>${requests.length} solicitud${requests.length===1?'':'es'} de acceso pendiente${requests.length===1?'':'s'}</b></div><ul class="acl">${requests.map(r=>`<li><span><b>${esc(r.name||r.email)}</b><small>${esc(r.email)}${r.verified?'':' · correo sin verificar (no podrá entrar)'} · ${esc(fmt(r.at))}</small></span><span class="row2"><button class="btn sm pri" data-act="acc-ok" data-uid="${esc(r.uid)}" data-email="${esc(r.email)}">Aprobar</button><button class="btn sm danger" data-act="acc-no" data-uid="${esc(r.uid)}">Rechazar</button></span></li>`).join('')}</ul>`:''}
+ <div class="fl" style="margin-top:12px"><span>Personas autorizadas</span></div><ul class="acl">${al.map(e=>`<li><span><b>${esc(e)}</b><small>${e===OWNER_EMAIL?'Administrador (tú)':esc(seen(e))}</small></span>${e===OWNER_EMAIL?'':`<button class="btn sm danger" data-act="acc-del" data-email="${esc(e)}">Quitar acceso</button>`}</li>`).join('')}</ul>
+ <div class="row2" style="margin-top:10px"><div class="mf" style="padding:0;flex:1 1 220px"><input id="accEmail" type="email" placeholder="correo@gmail.com" autocomplete="off"></div><button class="btn sm pri" data-act="acc-add">Autorizar correo</button></div></div>`}
+const spaceRef=()=>fsDb.collection('spaces').doc(SPACE_ID);
+async function setAllowed(list){await spaceRef().update({allowed:[...new Set(list.map(x=>x.toLowerCase().trim()).filter(Boolean))]});space=(await spaceRef().get()).data();render()}
+async function accAdd(e){e=(e||'').toLowerCase().trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('Escribe un correo válido');return}try{await setAllowed([...(space.allowed||[]),e]);toast(e+' ya puede entrar')}catch(x){toast('No se pudo autorizar: '+(x.code||'error'))}}
+async function accApprove(uid,e){try{await setAllowed([...(space.allowed||[]),e]);await fsDb.collection('accessRequests').doc(uid).delete();toast(e+' ya puede entrar')}catch(x){toast('No se pudo aprobar: '+(x.code||'error'))}}
+async function accReject(uid){try{await fsDb.collection('accessRequests').doc(uid).delete();toast('Solicitud rechazada')}catch(x){toast('No se pudo rechazar: '+(x.code||'error'))}}
+function accRemove(e){confirmBox('¿Quitar el acceso a '+esc(e)+'?','Dejará de ver y anotar gastos desde su próxima apertura. Los gastos que anotó se mantienen.','Quitar acceso',async()=>{try{await setAllowed((space.allowed||[]).filter(x=>x!==e));toast('Acceso quitado')}catch(x){toast('No se pudo quitar: '+(x.code||'error'))}})}
+function reqBadge(){const a=document.querySelector('#nav a[href="#ajustes"]');if(a)a.classList.toggle('dotb',spaceIsOwner&&requests.length>0)}
+let afterFlush=null;
 function gate(show,msg){$('#gate').hidden=!show;if(msg!==undefined)$('#gmsg').textContent=msg}
 function fbErr(e){const c=(e&&e.code)||'';return({'auth/invalid-email':'Ese correo no es válido.','auth/missing-password':'Escribe tu contraseña.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/email-already-in-use':'Ya existe una cuenta con ese correo: entra con él.','auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'No hay una cuenta con ese correo.','auth/too-many-requests':'Demasiados intentos. Espera un momento.','auth/popup-blocked':'El navegador bloqueó la ventana de Google. Prueba con correo y contraseña.','auth/popup-closed-by-user':'Cerraste la ventana de Google antes de terminar.','auth/unauthorized-domain':'Este sitio aún no está autorizado en Firebase.','auth/network-request-failed':'Sin conexión a internet.'})[c]||'No se pudo entrar ('+c+').'}
 function startFirebase(){
@@ -847,18 +883,38 @@ function startFirebase(){
  $('#gForm').onsubmit=e=>{e.preventDefault();$('#gErr').textContent='';const em=$('#gEmail').value.trim(),pw=$('#gPass').value;
   (mode==='in'?fbAuth.signInWithEmailAndPassword(em,pw):fbAuth.createUserWithEmailAndPassword(em,pw)).catch(x=>$('#gErr').textContent=fbErr(x))};
  $('#gReset').onclick=()=>{const em=$('#gEmail').value.trim();if(!em){$('#gErr').textContent='Escribe tu correo arriba y vuelve a tocar aquí.';return}fbAuth.sendPasswordResetEmail(em).then(()=>$('#gErr').textContent='Te enviamos un correo para cambiar la contraseña.',x=>$('#gErr').textContent=fbErr(x))};
+ $('#gRetry').onclick=()=>{const u=fbAuth.currentUser;if(u)u.reload().then(()=>fbAuth.updateCurrentUser(fbAuth.currentUser)).catch(()=>location.reload());setTimeout(()=>location.reload(),300)};
+ $('#gOut').onclick=()=>fbAuth.signOut();
  $('#gGoogle').onclick=()=>{$('#gErr').textContent='';fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(x=>$('#gErr').textContent=fbErr(x))};
  fbAuth.onAuthStateChanged(async u=>{
-  if(unsub){unsub();unsub=null}
-  fbUser=u;
-  if(!u){db=null;me=null;S=blank();stored=new Set();render();gate(true,'Entra para ver tus finanzas. Tus datos se guardan en tu cuenta, no en este teléfono.');return}
-  gate(false);setSync('saving');
-  me=u.uid;db=fs;colRef=()=>fs.collection('users').doc(u.uid).collection('data');
+  if(unsub){unsub();unsub=null}if(reqUnsub){reqUnsub();reqUnsub=null}if(memUnsub){memUnsub();memUnsub=null}
+  fbUser=u;space=null;spaceIsOwner=false;requests=[];members={};base={};
+  if(!u){db=null;me=null;S=blank();stored=new Set();render();gateLogin();gate(true,'Entra para ver tus finanzas. Tus datos se guardan en tu cuenta, no en este teléfono.');return}
+  setSync('saving');fsDb=fs;
+  const em=(u.email||'').toLowerCase();let sp=null;
+  try{const d=await spaceRef().get();if(d.exists)sp=d.data()}catch(e){}
+  if(!sp&&em===OWNER_EMAIL){try{
+    await spaceRef().set({owner:u.uid,ownerEmail:OWNER_EMAIL,allowed:[OWNER_EMAIL],created:Date.now()});
+    const old=await fs.collection('users').doc(u.uid).collection('data').get();
+    for(const d of old.docs)if(d.id==='config'||d.id.startsWith('tx-'))await spaceRef().collection('data').doc(d.id).set(d.data());
+    sp=(await spaceRef().get()).data();toast('Tus datos pasaron al espacio compartido')}catch(e){toast('No se pudo preparar el espacio compartido: '+(e.code||'error'))}}
+  if(!sp){try{await fs.collection('accessRequests').doc(u.uid).set({email:em,name:u.displayName||'',verified:!!u.emailVerified,at:Date.now()})}catch(e){}gateNoAccess(u);return}
+  gateLogin();gate(false);
+  space=sp;spaceIsOwner=sp.owner===u.uid;
+  spaceRef().collection('members').doc(u.uid).set({email:em,name:u.displayName||'',lastSeen:Date.now()}).catch(()=>{});
+  if(spaceIsOwner){
+   reqUnsub=fs.collection('accessRequests').onSnapshot(s=>{requests=s.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>b.at-a.at);const ids=requests.map(r=>r.uid);if(knownReq&&ids.some(i=>!knownReq.includes(i)))toast('Nueva solicitud de acceso: '+requests[0].email);else if(!knownReq&&requests.length)toast(requests.length+' solicitud'+(requests.length===1?'':'es')+' de acceso pendiente'+(requests.length===1?'':'s')+' en Ajustes');knownReq=ids;reqBadge();if(ui.route==='ajustes')render()},()=>{});
+   memUnsub=spaceRef().collection('members').onSnapshot(s=>{members={};s.docs.forEach(d=>members[d.id]=d.data());if(ui.route==='ajustes')render()},()=>{});
+  }
+  me=u.uid;db=fs;colRef=()=>spaceRef().collection('data');
+  const applySnap=snap=>{let cfg=null;const tx=[];stored=new Set();base={};
+   snap.docs.forEach(d=>{const v=d.data()||{};if(d.id==='config')cfg=v;else if(d.id.startsWith('tx-')){const m=d.id.slice(3);stored.add(m);const it=Array.isArray(v.items)?v.items:[];base[m]=new Map(it.map(t=>[t.id,txKey(t)]));tx.push(...it)}});
+   return{cfg,tx}};
+  afterFlush=async()=>{try{const sn=await colRef().get();if(dirtyCfg||dirtyM.size||saving)return;const{cfg,tx}=applySnap(sn);if(cfg){S=norm({...cfg,tx});render()}}catch(e){}};
   const local=loadLocal();let first=true;
   unsub=colRef().onSnapshot({includeMetadataChanges:false},snap=>{
    if(snap.metadata.hasPendingWrites||saving||dirtyCfg||dirtyM.size)return;
-   let cfg=null;const tx=[];stored=new Set();
-   snap.docs.forEach(d=>{const v=d.data()||{};if(d.id==='config')cfg=v;else if(d.id.startsWith('tx-')){stored.add(d.id.slice(3));if(Array.isArray(v.items))tx.push(...v.items)}});
+   const{cfg,tx}=applySnap(snap);
    if(cfg){S=norm({...cfg,tx});render();setSync('cloud')}
    else if(first&&local&&(local.wallets.length||local.tx.length)){S=local;commit(true);toast('Subiendo a tu cuenta los datos que tenías en este teléfono…')}
    else if(first){S=blank();render();setSync('cloud')}
