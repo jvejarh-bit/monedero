@@ -434,8 +434,8 @@ function range(){const a=pd(ui.anchor),y=a.getFullYear(),m=a.getMonth();let s,e;
  else return['0000-01-01','9999-12-31'];return[ds(s),ds(e)]}
 function shift(n){const a=pd(ui.anchor),y=a.getFullYear(),m=a.getMonth();
  ui.anchor=ds(ui.mode==='month'?new Date(y,m+n,1):ui.mode==='week'?new Date(y,m,a.getDate()+7*n):new Date(y+n,0,1));render()}
-function plabel(){const a=pd(ui.anchor),t=new Date();
- if(ui.mode==='month'){const l=cap(MES[a.getMonth()])+' '+a.getFullYear();return a.getMonth()===t.getMonth()&&a.getFullYear()===t.getFullYear()?'<span class="em">Este mes · </span>'+l:l}
+function plabel(){const a=pd(ui.anchor),cm=curMonth();
+ if(ui.mode==='month'){const l=cap(MES[a.getMonth()])+' '+a.getFullYear();return ui.anchor.slice(0,7)===cm?'<span class="em">Este mes · </span>'+l:l}
  if(ui.mode==='week'){const[s,e]=range(),S1=pd(s),E1=pd(e);return S1.getDate()+' '+MES[S1.getMonth()].slice(0,3)+' – '+E1.getDate()+' '+MES[E1.getMonth()].slice(0,3)}
  if(ui.mode==='year')return String(a.getFullYear());return'Todo el período'}
 function txs(o={}){const[s,e]=o.range||range(),q=o.noq?'':ui.q.trim().toLowerCase(),w=o.wallet||ui.wallet,ex=exW();
@@ -446,6 +446,8 @@ const spentIn=(w,rg)=>txs({noq:true,wallet:w,range:rg}).filter(t=>!t.excl&&!isTr
 function periodStats(w){const rg=range(),sp=spentIn(w,rg),t=today();const end=rg[1]<t?rg[1]:t;const days=ui.mode==='all'?Math.max(1,(pd(t)-pd((S.tx.map(x=>x.date).sort()[0])||t))/864e5+1):rg[0]>t?0:(pd(end)-pd(rg[0]))/864e5+1;let pr=rangeAt(-1),ongoing=rg[0]<=t&&t<=rg[1];if(pr&&ongoing){const e2=addDays(pr[0],Math.round((pd(t)-pd(rg[0]))/864e5));pr=[pr[0],e2<pr[1]?e2:pr[1]]}const prev=pr?spentIn(w,pr):null;return{sp,avg:days?sp/days:0,prev,ongoing}}
 function diffTxt(sp,prev){if(prev==null)return'—';if(!prev)return fm(0);const d=(sp-prev)/prev*100;return`${fm(prev)} <span class="${d>0?'exp':'inc'}" style="font-size:14px;white-space:nowrap">${d>0?'▲':'▼'} ${Math.abs(Math.round(d))}%</span>`}
 const prevLabel=()=>{const l=({month:'Mes anterior',week:'Semana anterior',year:'Año anterior'})[ui.mode]||'';if(!l)return'';const[a0,b0]=range(),t=today();return a0<=t&&t<=b0?l+' a la misma fecha':l};
+const curMonth=()=>{const c=cutInfo();return c?c.next.slice(0,7):today().slice(0,7)};
+const curAnchor=()=>{const c=cutInfo();return c?c.next:today()};
 function cutInfo(){const c=S.cut;if(!c)return null;const t=today();if(t<c.from||t.slice(0,7)!==c.from.slice(0,7))return null;const a=pd(c.from),nx=ds(new Date(a.getFullYear(),a.getMonth()+1,1));return{from:c.from,next:nx,by:c.by}}
 function cutTarget(date){const c=cutInfo();if(!c||date<c.from||date.slice(0,7)!==c.from.slice(0,7))return null;return c.next}
 const dmy=d=>pad(pd(d).getDate())+'/'+pad(pd(d).getMonth()+1);
@@ -540,6 +542,7 @@ function budTree(rows){rows.forEach(r=>{r.cov=budCats(r.b);r.kids=[];r.par=null}
  rows.forEach(r=>{if(r.par)r.par.kids.push(r)});return rows.filter(r=>!r.par)}
 function budPeriod(pp){const[s0,e0]=budRange({period:pp}),t=today();
  if(pp==='year'){const y=+s0.slice(0,4),ye=y+'-12-31',ref=t<s0?null:t<=e0?t:e0,len=(pd(ye)-pd(s0))/864e5+1;return{s0,e0,isCur:!!ref,frac:ref?((pd(ref)-pd(s0))/864e5+.5)/len:0,daysLeft:ref?Math.round((pd(ye)-pd(ref))/864e5):0}}
+ const c=cutInfo();if(c&&s0===c.next){const st=c.from,len=(pd(e0)-pd(st))/864e5+1,el=(pd(t)-pd(st))/864e5+.5;return{s0,e0,isCur:true,frac:el/len,daysLeft:Math.round((pd(e0)-pd(t))/864e5)}}
  const isCur=t>=s0&&t<=e0,len=(pd(e0)-pd(s0))/864e5+1,el=(pd(t)-pd(s0))/864e5+.5;return{s0,e0,isCur,frac:isCur?el/len:t>e0?1:0,daysLeft:isCur?Math.round((pd(e0)-pd(t))/864e5):0}}
 function budIcon(b){if(b.cats.length>1&&b.cats[0]!==REST){const cc=b.cats.slice(0,3).map(catById);return`<span class="bstack">${cc.map(c=>bub(c.icon,c.color,c.name)).join('')}</span>`}const cs=b.cats.length===1&&b.cats[0]!==REST?catById(b.cats[0]):null;return cs?bub(cs.icon,cs.color,cs.name):bub(b.cats[0]===REST?'sparkles':b.cats.length?'tags':'wallet','#18924d',budLabel(b))}
 function vBudget(){
@@ -615,6 +618,7 @@ function vSettings(){
 
 /* ---------- render ---------- */
 function render(){
+ {const c=cutInfo();if(c&&!ui.cutSeen){ui.cutSeen=c.from;if(ui.anchor.slice(0,7)===today().slice(0,7))ui.anchor=c.next}if(!c)ui.cutSeen=null}
  renderTop();const v=$('#view');
  const V={transacciones:vTx,informe:vReport,presupuesto:vBudget,billeteras:vWallets,categorias:vCats,ajustes:vSettings}[ui.route]||vTx;
  draws=[];v.innerHTML=V();
@@ -852,7 +856,7 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   case'acc-no':accReject(b.dataset.uid);break;
   case'acc-del':accRemove(b.dataset.email);break;
   case'cut-on':{const t=today(),a=pd(t),nx=ds(new Date(a.getFullYear(),a.getMonth()+1,1));confirmBox('¿Cerrar '+MES[a.getMonth()]+' desde hoy?','Los gastos nuevos con fecha desde hoy se registrarán el '+esc(longD(nx))+'. Los gastos atrasados con fecha anterior quedan en '+MES[a.getMonth()]+'.','Cerrar el mes',()=>{S.cut={from:t,by:(typeof fbUser!=='undefined'&&fbUser&&fbUser.email)||''};commit([]);toast('Mes cerrado: los gastos nuevos irán al '+longD(nx))});break}
-  case'cut-off':S.cut=null;delete S.cut;commit([]);toast('Cierre de mes desactivado');break;
+  case'cut-off':S.cut=null;delete S.cut;ui.anchor=today();commit([]);toast('Cierre de mes desactivado');break;
   case'acc-add':{const v=($('#accEmail')||{}).value||'';accAdd(v);break}
   case'copy':{const ta=$('#exp');navigator.clipboard.writeText(ta.value).then(()=>toast('Respaldo copiado'),()=>{ta.select();toast('Selecciona y copia el texto manualmente')});break}
   case'import':{const v=$('#imp').value.trim();let o;try{o=JSON.parse(v)}catch(_){$('#impErr').textContent='Ese texto no es un respaldo válido.';break}
@@ -864,7 +868,7 @@ $('#view').addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.fi
  if(e.target.id==='curSel'){S.cur=e.target.value;commit([]);toast('Moneda cambiada a '+S.cur)}});
 $('#wpick').onchange=e=>{ui.wallet=e.target.value;render()};
 $('#pprev').onclick=()=>shift(-1);$('#pnext').onclick=()=>shift(1);
-$('#plab').onclick=()=>{ui.anchor=today();render()};
+$('#plab').onclick=()=>{ui.anchor=curAnchor();render()};
 $('#pmode').onchange=e=>{ui.mode=e.target.value;render()};
 let qT;$('#q').oninput=e=>{clearTimeout(qT);qT=setTimeout(()=>{ui.q=e.target.value;render()},160)};
 $('#add').onclick=()=>openTx();
@@ -875,7 +879,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205145148';
+const BUILD='20261205145728';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
