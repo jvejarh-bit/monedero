@@ -661,7 +661,9 @@ function render(){
  if(draws.length){const f=$('#bars');if(f){ro=new ResizeObserver(()=>draws.forEach(d=>d()));ro.observe(f.parentNode)}}
  if(ui.route==='ajustes'){setSync(syncState);const w=document.getElementById('whoami');if(w&&fbUser)w.textContent='Conectado como '+(fbUser.email||'tu cuenta')+'.'}
 }
-function route(){const h=location.hash.slice(1);ui.route=NAV.some(n=>n[0]===h)?h:'transacciones';if(ui.route==='presupuesto')ui.mode='month';render();window.scrollTo(0,0)}
+let wantNew=false;
+function openNewWhenReady(){if(!wantNew)return;if(!S.wallets.length)return;wantNew=false;setTimeout(()=>{if($('#modal').hidden)openTx()},150)}
+function route(){let h=location.hash.slice(1);if(h==='nuevo'){wantNew=true;h='transacciones';try{history.replaceState(null,'','#transacciones')}catch(e){}}ui.route=NAV.some(n=>n[0]===h)?h:'transacciones';if(typeof pollUpdate==='function'&&ui.started)pollUpdate();ui.started=true;if(ui.route==='presupuesto')ui.mode='month';render();window.scrollTo(0,0);openNewWhenReady()}
 
 /* ---------- diálogos ---------- */
 function moneyInput(el){if(!el)return;const f=()=>{const d=el.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');el.value=d?Number(d).toLocaleString('es-CL'):''};f();el.addEventListener('input',f)}
@@ -936,7 +938,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205202231';
+const BUILD='20261205202619';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
@@ -1009,7 +1011,8 @@ function startFirebase(){
      S.tx=S.tx.filter(t=>{if(dl.has(t.id)){ms.add(t.date.slice(0,7));return false}return true});
      ups.forEach(t=>{const o=S.tx.findIndex(x=>x.id===t.id);if(o>=0){ms.add(S.tx[o].date.slice(0,7));S.tx[o]=t}else S.tx.push(t);ms.add(t.date.slice(0,7))});
      S.tx=norm({tx:S.tx}).tx;render();ms.forEach(m=>dirtyM.add(m));setSync('saving');setTimeout(flush,300);toast('Enviando '+(ups.length+dl.size)+' cambio'+(ups.length+dl.size===1?'':'s')+' pendiente'+(ups.length+dl.size===1?'':'s')+'…')}
-    else{render();setSync('cloud')}}
+    else{render();setSync('cloud')}
+    openNewWhenReady()}
    else if(first&&local&&(local.wallets.length||local.tx.length)){S=local;commit(true);toast('Subiendo a tu cuenta los datos que tenías en este teléfono…')}
    else if(first){S=blank();render();setSync('cloud')}
    if(first){first=false;if(local)setTimeout(()=>{try{localStorage.removeItem(LS)}catch(e){}},cfg?0:8000)}
@@ -1022,7 +1025,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('pageshow',()=>checkUpdate());window.addEventListener('focus',()=>checkUpdate());setTimeout(()=>checkUpdate(),3000);
 let verTag=null;
 async function pollUpdate(){if(document.visibilityState!=='visible')return;try{const r=await fetch('./',{method:'HEAD',cache:'no-store'});const t=r.headers.get('etag')||r.headers.get('last-modified');if(!t)return;if(verTag===null){verTag=t;return}if(t!==verTag){const done=await checkUpdate();if(done===false)verTag=t}}catch(e){}}
-setInterval(pollUpdate,30000);setTimeout(pollUpdate,1500);
+setInterval(pollUpdate,20000);setTimeout(pollUpdate,1500);
 $('#modal').addEventListener('click',()=>setTimeout(()=>{if($('#modal').hidden&&verTag)pollUpdate()},500));
 try{if(sessionStorage.getItem('monedero.updated')){sessionStorage.removeItem('monedero.updated');setTimeout(()=>toast('App actualizada'),1200)}}catch(e){}
 noLocal=true;S=blank();setSync('saving');route();startFirebase();

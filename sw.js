@@ -1,5 +1,5 @@
 // Monedero: funciona sin conexión. Sube VERSION cuando cambies archivos.
-const VERSION = 'monedero-v4';
+const VERSION = 'monedero-v5';
 const SHELL = ['./', 'index.html', 'lucide.min.js', 'manifest.webmanifest', 'firebase-config.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
