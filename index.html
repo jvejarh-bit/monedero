@@ -497,7 +497,7 @@ function drawBars(el,data){if(!el)return;const W=el.clientWidth,H=el.clientHeigh
  el.innerHTML=s}
 
 const REST='*rest';
-function budRange(b){const a=pd(ui.anchor);return b.period==='year'?[ds(new Date(a.getFullYear(),0,1)),ds(new Date(a.getFullYear(),11,31))]:[ds(new Date(a.getFullYear(),a.getMonth(),1)),ds(new Date(a.getFullYear(),a.getMonth()+1,0))]}
+function budRange(b){const a=pd(ui.anchor),y=a.getFullYear(),me=ds(new Date(y,a.getMonth()+1,0));return b.period==='year'?[ds(new Date(y,0,1)),me]:[ds(new Date(y,a.getMonth(),1)),me]}
 const expandCats=ids=>{const st=new Set(ids);S.cats.forEach(c=>{if(c.parent&&st.has(c.parent))st.add(c.id)});return st};
 function budCats(b){if(!b.cats.length)return null;if(b.cats[0]!==REST)return expandCats(b.cats);
  const used=expandCats(S.budgets.filter(x=>x.id!==b.id&&x.period===b.period&&x.cats[0]!==REST&&(x.wallet===b.wallet||x.wallet==='all'||b.wallet==='all')).flatMap(x=>x.cats));
@@ -508,7 +508,9 @@ function budSub(b){const w=b.wallet==='all'?'':walById(b.wallet).name;let c='';i
 function budTree(rows){rows.forEach(r=>{r.cov=budCats(r.b);r.kids=[];r.par=null});
  rows.forEach(r=>{let best=null;rows.forEach(o=>{if(o===r||o.b.period!==r.b.period)return;const sup=o.cov===null?r.cov!==null:(r.cov&&o.cov.size>r.cov.size&&[...r.cov].every(x=>o.cov.has(x)));if(sup&&(!best||(best.cov===null?Infinity:best.cov.size)>(o.cov===null?Infinity:o.cov.size)))best=o});r.par=best});
  rows.forEach(r=>{if(r.par)r.par.kids.push(r)});return rows.filter(r=>!r.par)}
-function budPeriod(pp){const[s0,e0]=budRange({period:pp}),t=today(),isCur=t>=s0&&t<=e0,len=(pd(e0)-pd(s0))/864e5+1,el=(pd(t)-pd(s0))/864e5+.5;return{s0,e0,isCur,frac:isCur?el/len:t>e0?1:0,daysLeft:isCur?Math.round((pd(e0)-pd(t))/864e5):0}}
+function budPeriod(pp){const[s0,e0]=budRange({period:pp}),t=today();
+ if(pp==='year'){const y=+s0.slice(0,4),ye=y+'-12-31',ref=t<s0?null:t<=e0?t:e0,len=(pd(ye)-pd(s0))/864e5+1;return{s0,e0,isCur:!!ref,frac:ref?((pd(ref)-pd(s0))/864e5+.5)/len:0,daysLeft:ref?Math.round((pd(ye)-pd(ref))/864e5):0}}
+ const isCur=t>=s0&&t<=e0,len=(pd(e0)-pd(s0))/864e5+1,el=(pd(t)-pd(s0))/864e5+.5;return{s0,e0,isCur,frac:isCur?el/len:t>e0?1:0,daysLeft:isCur?Math.round((pd(e0)-pd(t))/864e5):0}}
 function budIcon(b){if(b.cats.length>1&&b.cats[0]!==REST){const cc=b.cats.slice(0,3).map(catById);return`<span class="bstack">${cc.map(c=>bub(c.icon,c.color,c.name)).join('')}</span>`}const cs=b.cats.length===1&&b.cats[0]!==REST?catById(b.cats[0]):null;return cs?bub(cs.icon,cs.color,cs.name):bub(b.cats[0]===REST?'sparkles':b.cats.length?'tags':'wallet','#18924d',budLabel(b))}
 function vBudget(){
  const a=pd(ui.anchor),t=today(),yr=a.getFullYear();
@@ -529,13 +531,13 @@ function vBudget(){
   ${top.map(r=>`<div class="card bgroup">${row(r)}${r.kids.map(k=>row(k,true)).join('')}</div>`).join('')}`};
  const per=pp=>pp==='year'?'Este año · '+yr:'Este mes · '+MES[a.getMonth()]+' '+yr;
  const ps=['month','year'].filter(pp=>bs.some(b=>b.period===pp));
- return`${tabs}${ps.map(pp=>(ps.length>1?`<h2 style="margin:18px 0 10px">${per(pp)}</h2>`:`<p class="mut" style="margin:-6px 0 12px">${per(pp)}</p>`)+section(pp)).join('')}
- <p class="mut" style="font-size:13px;margin-top:14px">El total suma solo los presupuestos de primer nivel; los que van dentro de otro (por ejemplo, Supermercado dentro de FIJOS) se muestran anidados y no se suman dos veces. La raya en cada barra marca cuánto del período ya pasó.</p>`}
+ return`${tabs}${ps.map(pp=>(ps.length>1?`<h2 style="margin:18px 0 10px">${pp==='year'?'Anuales':'Mensuales'}</h2>`:'')+section(pp)).join('')}
+`}
 function openBudgetView(b){
  const[s0,e0]=budRange(b),cs=budCats(b),ex=exW(),q=budPeriod(b.period);
  const m={};S.tx.forEach(x=>{if(x.date>=s0&&x.date<=e0&&!x.excl&&!isTr(x)&&catById(x.cat).type==='exp'&&inW(b.wallet,x,ex)&&(!cs||cs.has(x.cat)))m[x.cat]=(m[x.cat]||0)+x.amount});
  const rows=Object.entries(m).sort((x,y)=>y[1]-x[1]),sp=rows.reduce((x,r)=>x+r[1],0),left=b.amount-sp;
- const per=b.period==='year'?'Año '+s0.slice(0,4):cap(MES[+s0.slice(5,7)-1])+' '+s0.slice(0,4);
+ const mi=+e0.slice(5,7)-1,per=b.period==='year'?(mi===0?'Enero':'Enero a '+MES[mi])+' '+s0.slice(0,4):cap(MES[+s0.slice(5,7)-1])+' '+s0.slice(0,4);
  modal(`<div class="mf"><div class="bh">${budIcon(b)}<span><h2>${esc(budLabel(b))}</h2><small class="mut">${esc(per)}${b.wallet!=='all'?' · '+esc(walById(b.wallet).name):''}</small></span><span></span></div>
  <div class="bstats" style="margin:4px 0"><div><b>${fm(b.amount)}</b><small>Presupuesto</small></div><div><b>${fm(sp)}</b><small>Gastado</small></div><div><b class="${left<0?'exp':''}">${fm(Math.abs(left))}</b><small>${left<0?'Excedido':'Quedan'}</small></div></div>
  ${q.isCur&&left>0&&b.period==='month'&&q.daysLeft>0?`<p class="mut" style="margin:0;font-size:14px">Puedes gastar ${fm(left/q.daysLeft)} al día durante los ${q.daysLeft} días que quedan.</p>`:''}
@@ -831,7 +833,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205133022';
+const BUILD='20261205133358';
 let fbAuth=null,fbUser=null,unsub=null;
 function gate(show,msg){$('#gate').hidden=!show;if(msg!==undefined)$('#gmsg').textContent=msg}
 function fbErr(e){const c=(e&&e.code)||'';return({'auth/invalid-email':'Ese correo no es válido.','auth/missing-password':'Escribe tu contraseña.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/email-already-in-use':'Ya existe una cuenta con ese correo: entra con él.','auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'No hay una cuenta con ese correo.','auth/too-many-requests':'Demasiados intentos. Espera un momento.','auth/popup-blocked':'El navegador bloqueó la ventana de Google. Prueba con correo y contraseña.','auth/popup-closed-by-user':'Cerraste la ventana de Google antes de terminar.','auth/unauthorized-domain':'Este sitio aún no está autorizado en Firebase.','auth/network-request-failed':'Sin conexión a internet.'})[c]||'No se pudo entrar ('+c+').'}
