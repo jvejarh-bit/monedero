@@ -172,6 +172,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .bsum{margin-bottom:14px}.bg{position:relative;max-width:340px;margin:0 auto}.bg svg{width:100%;height:auto;display:block}.bgc{position:absolute;inset:auto 0 6% 0;text-align:center}.bgc small{display:block;color:var(--mut);font-size:14px}.bgc b{font-size:clamp(28px,8vw,40px);font-variant-numeric:tabular-nums;white-space:nowrap}.inc2{color:var(--pri)}
 .bstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;margin-top:12px}.bstats>div+div{border-left:1px solid var(--line)}.bstats b{display:block;font-size:clamp(14px,4.2vw,18px);white-space:nowrap;font-variant-numeric:tabular-nums}.bstats small{color:var(--mut);font-size:13px;line-height:1.25;display:block}
 .bgroup{padding:4px 0;margin-bottom:12px;overflow:hidden}.brow{display:grid;gap:10px;width:100%;text-align:left;background:none;border:0;padding:14px 18px}.brow:hover{background:var(--sf2)}.brow+.brow{border-top:1px solid var(--line)}.brow.kid{padding-left:34px;position:relative}.brow.kid::before{content:"";position:absolute;left:22px;top:0;bottom:50%;border-left:2px solid var(--line);border-bottom:2px solid var(--line);width:8px}
+.bstack{display:inline-flex}.bstack .bub{box-shadow:0 0 0 2px var(--sf)}.bstack .bub+.bub{margin-left:-18px}
 .br{text-align:right}.br b{display:block;font-variant-numeric:tabular-nums;white-space:nowrap}.br small{color:var(--mut);font-size:13px;white-space:nowrap}.track>i.warn{background:#e8890c}
 .bh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
 .bh b{display:block}.bh small{color:var(--mut);font-size:13px}
@@ -508,7 +509,7 @@ function budTree(rows){rows.forEach(r=>{r.cov=budCats(r.b);r.kids=[];r.par=null}
  rows.forEach(r=>{let best=null;rows.forEach(o=>{if(o===r||o.b.period!==r.b.period)return;const sup=o.cov===null?r.cov!==null:(r.cov&&o.cov.size>r.cov.size&&[...r.cov].every(x=>o.cov.has(x)));if(sup&&(!best||(best.cov===null?Infinity:best.cov.size)>(o.cov===null?Infinity:o.cov.size)))best=o});r.par=best});
  rows.forEach(r=>{if(r.par)r.par.kids.push(r)});return rows.filter(r=>!r.par)}
 function budPeriod(pp){const[s0,e0]=budRange({period:pp}),t=today(),isCur=t>=s0&&t<=e0,len=(pd(e0)-pd(s0))/864e5+1,el=(pd(t)-pd(s0))/864e5+.5;return{s0,e0,isCur,frac:isCur?el/len:t>e0?1:0,daysLeft:isCur?Math.round((pd(e0)-pd(t))/864e5):0}}
-function budIcon(b){const cs=b.cats.length===1&&b.cats[0]!==REST?catById(b.cats[0]):null;return cs?bub(cs.icon,cs.color,cs.name):bub(b.cats[0]===REST?'sparkles':b.cats.length?'tags':'wallet','#18924d',budLabel(b))}
+function budIcon(b){if(b.cats.length>1&&b.cats[0]!==REST){const cc=b.cats.slice(0,3).map(catById);return`<span class="bstack">${cc.map(c=>bub(c.icon,c.color,c.name)).join('')}</span>`}const cs=b.cats.length===1&&b.cats[0]!==REST?catById(b.cats[0]):null;return cs?bub(cs.icon,cs.color,cs.name):bub(b.cats[0]===REST?'sparkles':b.cats.length?'tags':'wallet','#18924d',budLabel(b))}
 function vBudget(){
  const a=pd(ui.anchor),t=today(),yr=a.getFullYear();
  if(!S.budgets.length)return`<h1>Presupuesto de ${MES[a.getMonth()]}</h1>`+emptyBox('Ponle un techo a tus gastos','Crea presupuestos mensuales o anuales, por categoría padre o por subcategoría, y mira cuánto te queda.',`<button class="btn pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button>`);
@@ -833,7 +834,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205132042';
+const BUILD='20261205132431';
 let fbAuth=null,fbUser=null,unsub=null;
 function gate(show,msg){$('#gate').hidden=!show;if(msg!==undefined)$('#gmsg').textContent=msg}
 function fbErr(e){const c=(e&&e.code)||'';return({'auth/invalid-email':'Ese correo no es válido.','auth/missing-password':'Escribe tu contraseña.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/email-already-in-use':'Ya existe una cuenta con ese correo: entra con él.','auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'No hay una cuenta con ese correo.','auth/too-many-requests':'Demasiados intentos. Espera un momento.','auth/popup-blocked':'El navegador bloqueó la ventana de Google. Prueba con correo y contraseña.','auth/popup-closed-by-user':'Cerraste la ventana de Google antes de terminar.','auth/unauthorized-domain':'Este sitio aún no está autorizado en Firebase.','auth/network-request-failed':'Sin conexión a internet.'})[c]||'No se pudo entrar ('+c+').'}
