@@ -588,8 +588,6 @@ const CURS=[['CLP','Peso chileno'],['ARS','Peso argentino'],['MXN','Peso mexican
 function vSettings(){
  return`<div class="set">${typeof shareHtml==='function'?shareHtml():''}
  <div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p class="mut" style="font-size:14px;margin:6px 0 0">Tus datos se guardan en tu cuenta (Firebase de Google) y no quedan en el teléfono: entra con la misma cuenta desde cualquier dispositivo. Solo tú puedes leerlos.</p><p style="margin:10px 0 0"><span class="mut" id="whoami"></span> <button class="btn sm" data-act="logout">Cerrar sesión</button></p></div>
- <div class="card pad"><h2>Respaldo</h2><p class="mut" style="font-size:14px;margin-top:0">Copia este texto para guardar un respaldo, o pega uno para restaurarlo.</p><textarea id="exp" readonly aria-label="Respaldo">${esc(JSON.stringify(S))}</textarea><div class="row2" style="margin:10px 0 18px"><button class="btn sm pri" data-act="dl">Descargar respaldo</button><button class="btn sm" data-act="copy">Copiar respaldo</button></div>
- <textarea id="imp" placeholder="Pega aquí un respaldo…" aria-label="Importar respaldo"></textarea><div class="row2" style="margin-top:10px"><button class="btn sm" data-act="import">Restaurar respaldo</button><label class="btn sm" style="position:relative">Abrir archivo de respaldo<input type="file" id="impFile" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><span class="err" id="impErr"></span></div></div>
  <div class="card pad"><h2>Empezar de nuevo</h2><div class="row2"><button class="btn sm" data-act="sample">Cargar datos de ejemplo</button><button class="btn sm danger" data-act="wipe">Borrar todos mis datos</button></div></div></div>`}
 
 /* ---------- render ---------- */
@@ -622,9 +620,10 @@ function openTx(t,preset){
  let tab='exp',pg=null;const origCat=t?t.cat:null;
  const amtStr=d.amount===''?'':String(d.amount).replace('.',',');
  modal(`<form class="mf" id="f" novalidate>
+ <label><span>Billetera</span><select id="fw">${walletOpts(d.wallet)}</select></label>
  <label class="big"><span>Monto</span><input id="fa" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(amtStr)}" autofocus></label>
  <div class="fl"><span>Categoría</span><div class="ptabs" id="fpt"></div><div class="cgrid" id="fc"></div></div>
- <div class="two"><label><span>Billetera</span><select id="fw">${walletOpts(d.wallet)}</select></label><label><span>Fecha</span><input type="date" id="fd" value="${esc(d.date)}"></label></div>
+ <label><span>Fecha</span><input type="date" id="fd" value="${esc(d.date)}"></label>
  <label><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}" placeholder="Ej.: almuerzo con el equipo"></label>
  <p class="err" id="ferr"></p>
  <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}Eliminar</button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
@@ -848,7 +847,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205133800';
+const BUILD='20261205134932';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
