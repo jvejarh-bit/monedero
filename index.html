@@ -236,6 +236,22 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .ckr.all{background:var(--sf2)}.ckp{display:flex;align-items:center}.ckp .ckr{flex:1}.cktg{width:48px;min-height:52px;border:0;background:none;display:grid;place-items:center;color:var(--mut)}.cktg svg{transition:transform .15s}.cktg.open svg{transform:rotate(90deg)}
 .ckk{background:color-mix(in srgb,var(--sf2) 60%,var(--sf))}.ckk .ckr{padding-left:34px}
 .cbx{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;color:#fff;background:var(--sf)}.cbx.on{background:var(--pri);border-color:var(--pri)}.cbx svg{width:16px;height:16px;stroke-width:3}
+.cwal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--sf2);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin:2px 0 16px}
+.cwal button{border:0;background:none;min-height:42px;border-radius:10px;font-weight:700;color:var(--mut);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.cwal button.on{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.cgrp{background:var(--sf);border:1px solid var(--line);border-radius:18px;margin-bottom:12px;overflow:hidden;box-shadow:var(--sh)}
+.cgh3{display:flex;align-items:center}.cgh3.plain{padding:14px 16px 6px;color:var(--mut)}
+.cgt{flex:1;display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 6px 10px 14px;background:none;border:0;text-align:left;color:var(--ink);min-width:0}
+.cgt>span:not(.bub){flex:1;min-width:0}.cgt b{display:block;font-size:17px;letter-spacing:.01em}.cgt small{display:block;color:var(--mut);font-size:13px;line-height:1.3}
+.cgt>svg{color:var(--mut);transition:transform .18s}.cgrp.open .cgt>svg{transform:rotate(180deg)}
+.cge{width:48px;height:48px;margin-right:6px;border-radius:12px;border:0;background:none;color:var(--mut);display:grid;place-items:center}.cge:hover{background:var(--sf2)}.cge svg{width:18px;height:18px}
+.crows{border-top:1px solid var(--line)}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;min-height:54px;padding:6px 12px 6px 18px;background:none;border:0;text-align:left;color:var(--ink)}
+.crow+.crow{border-top:1px solid var(--line)}.crow:hover,.cgt:hover{background:var(--sf2)}
+.crow .cn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crow .cc{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}.crow>svg{width:16px;height:16px;color:var(--mut)}
+.cadd,.cnew{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 18px;background:none;border:0;border-top:1px solid var(--line);color:var(--pri);font-weight:700;text-align:left}
+.cadd svg,.cnew svg{width:18px;height:18px}
+.cnew{border:1.5px dashed var(--line);border-radius:18px;justify-content:center;margin-top:4px}
 .ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.ptabs button{border:1px solid var(--line);background:var(--sf2);border-radius:99px;min-height:40px;padding:0 14px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px}.ptabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}.ptabs svg{width:16px;height:16px}
 .cgrid button{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:1px solid transparent;border-radius:12px;background:none;font-size:13px;font-weight:600;color:var(--ink);line-height:1.2;min-height:76px}
 .cgrid button:hover{background:var(--sf2)}
@@ -615,17 +631,20 @@ function vWallets(){
  return sampleBanner()+`<div class="bar" style="margin-top:0"><span></span><button class="btn sm pri" data-act="newwallet">${ico('plus')}Nueva billetera</button></div>
  <div class="wg">${S.wallets.map(w=>{const b=spentIn(w.id,mr);return`<button class="wc" data-act="wallet" data-id="${esc(w.id)}"><span style="display:flex;gap:12px;align-items:center">${bub(w.icon,w.color,w.name,'lg')}<span><b style="font-size:17px">${esc(w.name)}</b><small>${cnt(w.id)} transacciones${w.excl?' · fuera del total':''}</small></span></span><span><small>Gastado este mes</small><b>${fm(b)}</b></span></button>`}).join('')}</div>`}
 
+function catOpenSet(){try{return new Set(JSON.parse(localStorage.getItem('monedero.catopen')||'[]'))}catch(e){return new Set()}}
 function vCats(){
- const tab='exp',cnt={};S.tx.forEach(t=>cnt[t.cat]=(cnt[t.cat]||0)+1);
+ const cnt={};S.tx.forEach(t=>cnt[t.cat]=(cnt[t.cat]||0)+1);
  if(!S.wallets.some(w=>w.id===ui.catWal))ui.catWal=(S.wallets[0]||{}).id||'all';
- const list=S.cats.filter(c=>(tab==='debt'?KINDS.includes(c.kind)&&c.kind!=='tr':!c.kind&&c.type===tab)&&(ui.catWal==='all'||!c.wallet||c.wallet===ui.catWal));
- const card=(c,par)=>{const n=(cnt[c.id]||0)+(par?kidsOf(c.id).reduce((x,k)=>x+(cnt[k.id]||0),0):0);return`<button class="cb${par?' par':''}" ${tab==='debt'?'disabled':`data-act="cat" data-id="${esc(c.id)}"`}>${bub(c.icon,c.color,c.name,par?'lg':'')}<span><b>${esc(c.name)}</b><small>${par?kidsOf(c.id).length+' subcategorías · ':''}${n} transacciones${ui.catWal==='all'&&c.wallet?' · '+esc(walById(c.wallet).name):''}</small></span></button>`};
- const wsel=S.wallets.length?`<div class="seg" style="margin-bottom:12px">${S.wallets.map(w=>[w.id,w.name]).map(([k,l])=>`<button class="${ui.catWal===k?'on':''}" data-act="catwal" data-v="${esc(k)}">${esc(l)}</button>`).join('')}</div>`:'';
- const gs=tab==='debt'?[{p:null,cs:list}]:groupCats(list);
- return`<div class="bar" style="margin-top:0"><span></span>${tab!=='debt'?`<button class="btn sm pri" data-act="newcat">${ico('plus')}Nueva categoría</button>`:''}</div>
- ${tab==='debt'?'<p class="mut" style="margin-top:0">Estas categorías son fijas: con ellas se calculan tus deudas y préstamos.</p>':''}
- ${tab!=='debt'?wsel:''}${gs.map(G=>G.p?card(G.p,true)+(G.cs.length?`<div class="cg kids">${G.cs.map(c=>card(c)).join('')}</div>`:''):(gs.length>1?'<div class="cgh2">Sin categoría padre</div>':'')+`<div class="cg">${G.cs.map(c=>card(c)).join('')}</div>`).join('')}`}
-
+ const W=ui.catWal,list=S.cats.filter(c=>!c.kind&&c.type==='exp'&&(!c.wallet||c.wallet===W)),gs=groupCats(list),op=catOpenSet();
+ const tabs=`<div class="cwal" role="tablist">${S.wallets.map(w=>`<button role="tab" class="${W===w.id?'on':''}" data-act="catwal" data-v="${esc(w.id)}">${esc(w.name)}</button>`).join('')}</div>`;
+ const row=c=>`<button class="crow" data-act="cat" data-id="${esc(c.id)}">${bub(c.icon,c.color,c.name,'sm')}<span class="cn">${esc(c.name)}</span><span class="cc">${cnt[c.id]||0}</span>${ico('chevron-right')}</button>`;
+ const grp=G=>{const p=G.p,isOpen=op.has(p.id),tot=(cnt[p.id]||0)+G.cs.reduce((x,c)=>x+(cnt[c.id]||0),0);
+  return`<section class="cgrp${isOpen?' open':''}"><div class="cgh3"><button class="cgt" data-act="cattog" data-id="${esc(p.id)}" aria-expanded="${isOpen}">${bub(p.icon,p.color,p.name)}<span><b>${esc(p.name)}</b><small>${G.cs.length} subcategoría${G.cs.length===1?'':'s'} · ${tot} movimientos</small></span>${ico('chevron-down')}</button><button class="cge" data-act="cat" data-id="${esc(p.id)}" aria-label="Editar ${esc(p.name)}" title="Editar">${ico('pencil')}</button></div>
+  ${isOpen?`<div class="crows">${G.cs.map(row).join('')}<button class="cadd" data-act="newsub" data-p="${esc(p.id)}">${ico('plus')}Agregar subcategoría</button></div>`:''}</section>`};
+ const parents=gs.filter(G=>G.p),loose=gs.filter(G=>!G.p).flatMap(G=>G.cs);
+ return`${tabs}${parents.map(grp).join('')}
+ ${loose.length?`<section class="cgrp open"><div class="cgh3 plain"><span><b>Sin categoría padre</b></span></div><div class="crows">${loose.map(row).join('')}</div></section>`:''}
+ <button class="cnew" data-act="newcat">${ico('plus')}Nueva categoría padre</button>`}
 function debtsData(){const P={};S.tx.forEach(t=>{const k=catById(t.cat).kind;if(!['debt','repay','loan','collect'].includes(k))return;const p=t.with||'Sin nombre';P[p]??={owe:0,paid:0,lent:0,got:0};P[p][{debt:'owe',repay:'paid',loan:'lent',collect:'got'}[k]]+=t.amount});return P}
 function vDebts(){
  const P=debtsData(),names=Object.keys(P).sort();
@@ -747,8 +766,8 @@ function openWallet(w){
   dl.querySelector('#f').onsubmit=e=>{e.preventDefault();const name=dl.querySelector('#wn').value.trim();if(!name)return dl.querySelector('#ferr').textContent='Ponle un nombre.';
    Object.assign(o,{name,excl:dl.querySelector('#wex').checked});const i=S.wallets.findIndex(x=>x.id===o.id);i<0?S.wallets.push(o):S.wallets[i]=o;closeM();commit([]);toast(isNew?'Billetera creada':'Billetera actualizada')}})}
 
-function openCat(c){
- const isNew=!c,o=c?{...c}:{id:'c-'+uid(),name:'',type:'exp',icon:'sparkles',color:'#2d9cdb',wallet:ui.catWal!=='all'?ui.catWal:''};
+function openCat(c,preset){
+ const isNew=!c,o=c?{...c}:{id:'c-'+uid(),name:'',type:'exp',icon:'sparkles',color:'#2d9cdb',wallet:ui.catWal!=='all'?ui.catWal:'',...(preset||{})};
  const hasKids=!isNew&&kidsOf(o.id).length>0,pcands=S.cats.filter(x=>!x.kind&&!x.parent&&x.id!==o.id&&x.type===o.type&&x.id!=='c-adj-in'&&x.id!=='c-adj-out');
  modal(`<form class="mf" id="f" novalidate><h2>${isNew?'Nueva categoría':'Editar categoría'}</h2>
  <label><span>Nombre</span><input id="cn" maxlength="40" value="${esc(o.name)}" autofocus></label>
@@ -902,6 +921,8 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   case'catwal':ui.catWal=b.dataset.v;render();break;
   case'reppar':ui.repPar=b.dataset.v==='1';render();break;
   case'newcat':openCat();break;
+  case'newsub':{const pc=catById(b.dataset.p);openCat(null,{parent:pc.id,wallet:pc.wallet||ui.catWal,icon:pc.icon,color:pc.color});break}
+  case'cattog':{const st=catOpenSet(),k=b.dataset.id;st.has(k)?st.delete(k):st.add(k);try{localStorage.setItem('monedero.catopen',JSON.stringify([...st]))}catch(_){}render();break}
   case'cat':openCat(S.cats.find(c=>c.id===id));break;
   case'newdebt':openTx(null,{cat:b.dataset.k});break;
   case'debtpay':{const P=debtsData()[b.dataset.p]||{},k=b.dataset.k,left=k==='owe'?P.owe-P.paid:P.lent-P.got;openTx(null,{cat:k==='owe'?'c-repay':'c-collect',with:b.dataset.p,amount:left>0?left:''});break}
@@ -938,7 +959,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205203350';
+const BUILD='20261205203757';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
