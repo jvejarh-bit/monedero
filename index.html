@@ -53,7 +53,8 @@ svg.lucide{width:20px;height:20px;flex:none}
 .sync svg{width:16px;height:16px}
 .top{position:sticky;top:0;z-index:10;padding-top:max(12px,env(safe-area-inset-top))!important;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(3vw,16px);border-bottom:1px solid var(--line)}
 .wsel{position:relative;display:flex;align-items:center;gap:10px;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:6px 32px 6px 8px;min-height:48px;cursor:pointer}
-.wsel small{display:block;font-size:13px;color:var(--mut);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.wsel small{display:block;font-size:13px;color:var(--mut);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsel>span:nth-child(2){flex:1;min-width:0}
 .wsel b{display:block;font-size:17px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
 .wsel select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 .wsel::after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}
@@ -276,7 +277,6 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
  .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
  .per{flex:1 1 100%}.per #plab{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.per .em{display:none}
  .wsel{flex:1 1 auto}
- .wsel small{max-width:110px}
  .dlg{border-radius:20px 20px 0 0;align-self:end;max-height:92dvh}
  .ov{padding:0}
 }
@@ -929,7 +929,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205200715';
+const BUILD='20261205201305';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
