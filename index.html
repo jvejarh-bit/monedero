@@ -242,10 +242,35 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 }
 </style>
 
+<style>
+#gate{position:fixed;inset:0;z-index:70;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
+#gate[hidden]{display:none}
+.gbox{width:min(400px,100%);display:grid;gap:14px;text-align:center}
+.gbox svg.lg{width:72px;height:72px;margin:0 auto}
+.gbox h1{margin:0}.gbox p{margin:0;color:var(--mut)}
+.gbox form{display:grid;gap:10px;text-align:left}
+.gbox input{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;background:var(--sf);padding:0 14px;font-size:16px}
+.gbox .or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px}.gbox .or::before,.gbox .or::after{content:"";flex:1;height:1px;background:var(--line)}
+.gbox .btn{width:100%;min-height:48px}
+.gbox .lnk{background:none;border:0;color:var(--pri);font-weight:700;min-height:44px}
+</style>
+<div id="gate" hidden><div class="gbox">
+ <svg class="lg" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="9" width="34" height="25" rx="7" fill="var(--pri)"/><path d="M8 9l18-5a3 3 0 0 1 4 2.4L31 9" fill="none" stroke="var(--pri)" stroke-width="3" stroke-linejoin="round"/><rect x="24" y="17" width="13" height="10" rx="5" fill="var(--sf)"/><circle cx="29.5" cy="22" r="2.3" fill="var(--pri)"/></svg>
+ <h1>Monedero</h1><p id="gmsg">Entra para ver tus finanzas. Tus datos se guardan en tu cuenta, no en este teléfono.</p>
+ <button class="btn" id="gGoogle"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg>Entrar con Google</button>
+ <div class="or">o con tu correo</div>
+ <form id="gForm" novalidate><input id="gEmail" type="email" autocomplete="email" placeholder="Correo"><input id="gPass" type="password" autocomplete="current-password" placeholder="Contraseña (mínimo 6 caracteres)"><button class="btn pri" id="gSubmit">Entrar</button></form>
+ <button class="lnk" id="gToggle">¿No tienes cuenta? Crear una</button><button class="lnk" id="gReset" style="font-weight:600;color:var(--mut)">Olvidé mi contraseña</button>
+ <p class="err" id="gErr"></p>
+</div></div>
 <div id="modal" class="ov" hidden></div>
 <div id="toast" role="status"></div>
 
 <script src="lucide.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script>
 {
 /* ---------- utilidades ---------- */
@@ -299,7 +324,8 @@ try{const g=localStorage.getItem('monedero.group');if(g==='cat'||g==='date')ui.g
 
 /* ---------- guardado: cuenta (db) o este navegador ---------- */
 const LS='monedero.v1';let db=null,me=null,stored=new Set(),dirtyCfg=false,dirtyM=new Set(),saving=false,again=false,saveT=null,syncState='local';
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+let noLocal=false,colRef=()=>db.collection('data/users/'+me);
+function saveLocal(){if(noLocal)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function loadLocal(){try{const r=localStorage.getItem(LS);if(r)return norm(JSON.parse(r))}catch(e){}return null}
 const monthsOf=list=>new Set(list.map(t=>t.date.slice(0,7)));
 function commit(months){
@@ -311,12 +337,12 @@ function commit(months){
 }
 async function flush(){
  if(!db||!me)return;if(saving){again=true;return}saving=true;
- const col=db.collection('data/users/'+me);
+ const col=colRef();
  try{
-  if(dirtyCfg){dirtyCfg=false;const{tx,...cfg}=S;try{await col.doc('config').set(JSON.parse(JSON.stringify(cfg)))}catch(e){dirtyCfg=true;throw e}}
+  if(dirtyCfg){dirtyCfg=false;const{tx,...cfg}=S;cfg.updated=Date.now();try{await col.doc('config').set(JSON.parse(JSON.stringify(cfg)))}catch(e){dirtyCfg=true;throw e}}
   for(const m of [...dirtyM]){
    dirtyM.delete(m);const items=S.tx.filter(t=>t.date.slice(0,7)===m);
-   try{if(items.length){await col.doc('tx-'+m).set({items});stored.add(m)}else if(stored.has(m)){await col.doc('tx-'+m).delete();stored.delete(m)}}
+   try{if(items.length){await col.doc('tx-'+m).set({items:JSON.parse(JSON.stringify(items))});stored.add(m)}else if(stored.has(m)){await col.doc('tx-'+m).delete();stored.delete(m)}}
    catch(e){dirtyM.add(m);throw e}
   }
   setSync('cloud');
@@ -327,7 +353,7 @@ async function flush(){
  }
  saving=false;if(again){again=false;flush()}
 }
-function setSync(s){syncState=s;const t={local:['smartphone','Guardado en este dispositivo'],cloud:['cloud','Guardado en tu cuenta'],saving:['cloud','Guardando…'],err:['cloud-off','Sin conexión con tu cuenta; guardado en este navegador']}[s];$('#sync').innerHTML=ico(t[0])+'<span>'+t[1]+'</span>';const e=document.getElementById('syncSet');if(e)e.textContent=t[1]}
+function setSync(s){syncState=s;const t={local:['cloud-off','Sin conexión con tu cuenta'],cloud:['cloud','Guardado en tu cuenta de Firebase'],saving:['cloud','Guardando…'],err:['cloud-off','Sin conexión con tu cuenta; guardado en este navegador']}[s];$('#sync').innerHTML=ico(t[0])+'<span>'+t[1]+'</span>';const e=document.getElementById('syncSet');if(e)e.textContent=t[1]}
 async function connect(){
  if(!window.claude||!window.claude.use){setSync('local');return}
  try{
@@ -490,7 +516,7 @@ const CURS=[['CLP','Peso chileno'],['ARS','Peso argentino'],['MXN','Peso mexican
 function vSettings(){
  return`<h1>Ajustes</h1><div class="set">
  <div class="card pad"><h2>Moneda</h2><div class="mf" style="padding:0"><label><span>Moneda de la app</span><select id="curSel">${CURS.map(([k,l])=>`<option value="${k}" ${S.cur===k?'selected':''}>${l} (${k})</option>`).join('')}</select></label></div><p class="mut" style="font-size:14px;margin:10px 0 0">Cambia solo el formato; los montos no se convierten.</p></div>
- <div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p class="mut" style="font-size:14px;margin:6px 0 0">Tus datos viven solo en este teléfono o computador: no se envían a ningún servidor. Descarga un respaldo de vez en cuando; si borras los datos del navegador o desinstalas la app, se pierden.</p></div>
+ <div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p class="mut" style="font-size:14px;margin:6px 0 0">Tus datos se guardan en tu cuenta (Firebase de Google) y no quedan en el teléfono: entra con la misma cuenta desde cualquier dispositivo. Solo tú puedes leerlos.</p><p style="margin:10px 0 0"><span class="mut" id="whoami"></span> <button class="btn sm" data-act="logout">Cerrar sesión</button></p></div>
  <div class="card pad"><h2>Respaldo</h2><p class="mut" style="font-size:14px;margin-top:0">Copia este texto para guardar un respaldo, o pega uno para restaurarlo.</p><textarea id="exp" readonly aria-label="Respaldo">${esc(JSON.stringify(S))}</textarea><div class="row2" style="margin:10px 0 18px"><button class="btn sm pri" data-act="dl">Descargar respaldo</button><button class="btn sm" data-act="copy">Copiar respaldo</button></div>
  <textarea id="imp" placeholder="Pega aquí un respaldo…" aria-label="Importar respaldo"></textarea><div class="row2" style="margin-top:10px"><button class="btn sm" data-act="import">Restaurar respaldo</button><label class="btn sm" style="position:relative">Abrir archivo de respaldo<input type="file" id="impFile" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><span class="err" id="impErr"></span></div></div>
  <div class="card pad"><h2>Importar desde Money Lover</h2><p class="mut" style="font-size:14px;margin-top:0">En la app de Money Lover exporta cada cartera a CSV (o la cartera Total) y selecciona aquí todos los archivos juntos. Los duplicados entre la cartera Total y las demás se descartan solos. Reemplaza los datos que tengas ahora.</p><div class="row2"><label class="btn sm pri" style="position:relative">Elegir archivos CSV<input type="file" id="mlFile" multiple accept=".csv,text/csv,text/plain,text/tab-separated-values" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><span class="err" id="mlErr"></span></div></div>
@@ -503,7 +529,7 @@ function render(){
  draws=[];v.innerHTML=V();
  if(ro){ro.disconnect();ro=null}
  if(draws.length){const f=$('#bars');if(f){ro=new ResizeObserver(()=>draws.forEach(d=>d()));ro.observe(f.parentNode)}}
- if(ui.route==='ajustes')setSync(syncState);
+ if(ui.route==='ajustes'){setSync(syncState);const w=document.getElementById('whoami');if(w&&fbUser)w.textContent='Conectado como '+(fbUser.email||'tu cuenta')+'.'}
 }
 function route(){const h=location.hash.slice(1);ui.route=NAV.some(n=>n[0]===h)?h:'transacciones';if(ui.route==='presupuesto')ui.mode='month';render();window.scrollTo(0,0)}
 
@@ -707,6 +733,7 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   case'sample':{const go=()=>{const keep=S.cur;S=sampleData();S.cur=keep;ui.anchor=today();ui.wallet='all';commit(true);location.hash='transacciones';toast('Datos de ejemplo cargados')};(S.tx.length||S.wallets.length)?confirmBox('¿Reemplazar tus datos?','Los datos de ejemplo reemplazarán todo lo que tienes ahora.','Reemplazar',go):go();break}
   case'wipe':confirmBox('¿Borrar todos los datos?','Se eliminarán billeteras, transacciones, presupuestos y categorías propias. No se puede deshacer; copia un respaldo en Ajustes si lo necesitas.','Borrar todo',()=>{const cur=S.cur;S=blank();S.cur=cur;ui.wallet='all';ui.catF=null;commit(true);toast('Datos borrados')});break;
   case'dl':{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='monedero-respaldo-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Respaldo descargado');break}
+  case'logout':confirmBox('¿Cerrar sesión?','Tus datos quedan guardados en tu cuenta; vuelve a entrar para verlos.','Cerrar sesión',()=>fbAuth&&fbAuth.signOut());break;
   case'copy':{const ta=$('#exp');navigator.clipboard.writeText(ta.value).then(()=>toast('Respaldo copiado'),()=>{ta.select();toast('Selecciona y copia el texto manualmente')});break}
   case'import':{const v=$('#imp').value.trim();let o;try{o=JSON.parse(v)}catch(_){$('#impErr').textContent='Ese texto no es un respaldo válido.';break}
    if(!o||!Array.isArray(o.tx)||!Array.isArray(o.wallets)){$('#impErr').textContent='Al respaldo le faltan billeteras o transacciones.';break}
@@ -728,8 +755,44 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-S=loadLocal()||blank();
-setSync('local');route();connect();
+const BUILD='20261205121359';
+let fbAuth=null,fbUser=null,unsub=null;
+function gate(show,msg){$('#gate').hidden=!show;if(msg!==undefined)$('#gmsg').textContent=msg}
+function fbErr(e){const c=(e&&e.code)||'';return({'auth/invalid-email':'Ese correo no es válido.','auth/missing-password':'Escribe tu contraseña.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/email-already-in-use':'Ya existe una cuenta con ese correo: entra con él.','auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'No hay una cuenta con ese correo.','auth/too-many-requests':'Demasiados intentos. Espera un momento.','auth/popup-blocked':'El navegador bloqueó la ventana de Google. Prueba con correo y contraseña.','auth/popup-closed-by-user':'Cerraste la ventana de Google antes de terminar.','auth/unauthorized-domain':'Este sitio aún no está autorizado en Firebase.','auth/network-request-failed':'Sin conexión a internet.'})[c]||'No se pudo entrar ('+c+').'}
+function startFirebase(){
+ const cfg=window.FIREBASE_CONFIG;
+ if(!window.firebase||!cfg||!cfg.apiKey){gate(true,'La app no puede conectarse con Firebase en este momento. Revisa tu conexión y vuelve a abrirla.');$('#gGoogle').disabled=true;$('#gSubmit').disabled=true;return}
+ firebase.initializeApp(cfg);fbAuth=firebase.auth();const fs=firebase.firestore();
+ fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
+ let mode='in';
+ $('#gToggle').onclick=()=>{mode=mode==='in'?'up':'in';$('#gSubmit').textContent=mode==='in'?'Entrar':'Crear cuenta';$('#gToggle').textContent=mode==='in'?'¿No tienes cuenta? Crear una':'¿Ya tienes cuenta? Entrar';$('#gPass').autocomplete=mode==='in'?'current-password':'new-password';$('#gErr').textContent=''};
+ $('#gForm').onsubmit=e=>{e.preventDefault();$('#gErr').textContent='';const em=$('#gEmail').value.trim(),pw=$('#gPass').value;
+  (mode==='in'?fbAuth.signInWithEmailAndPassword(em,pw):fbAuth.createUserWithEmailAndPassword(em,pw)).catch(x=>$('#gErr').textContent=fbErr(x))};
+ $('#gReset').onclick=()=>{const em=$('#gEmail').value.trim();if(!em){$('#gErr').textContent='Escribe tu correo arriba y vuelve a tocar aquí.';return}fbAuth.sendPasswordResetEmail(em).then(()=>$('#gErr').textContent='Te enviamos un correo para cambiar la contraseña.',x=>$('#gErr').textContent=fbErr(x))};
+ $('#gGoogle').onclick=()=>{$('#gErr').textContent='';fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(x=>$('#gErr').textContent=fbErr(x))};
+ fbAuth.onAuthStateChanged(async u=>{
+  if(unsub){unsub();unsub=null}
+  fbUser=u;
+  if(!u){db=null;me=null;S=blank();stored=new Set();render();gate(true,'Entra para ver tus finanzas. Tus datos se guardan en tu cuenta, no en este teléfono.');return}
+  gate(false);setSync('saving');
+  me=u.uid;db=fs;colRef=()=>fs.collection('users').doc(u.uid).collection('data');
+  const local=loadLocal();let first=true;
+  unsub=colRef().onSnapshot({includeMetadataChanges:false},snap=>{
+   if(snap.metadata.hasPendingWrites||saving||dirtyCfg||dirtyM.size)return;
+   let cfg=null;const tx=[];stored=new Set();
+   snap.docs.forEach(d=>{const v=d.data()||{};if(d.id==='config')cfg=v;else if(d.id.startsWith('tx-')){stored.add(d.id.slice(3));if(Array.isArray(v.items))tx.push(...v.items)}});
+   if(cfg){S=norm({...cfg,tx});render();setSync('cloud')}
+   else if(first&&local&&(local.wallets.length||local.tx.length)){S=local;commit(true);toast('Subiendo a tu cuenta los datos que tenías en este teléfono…')}
+   else if(first){S=blank();render();setSync('cloud')}
+   if(first){first=false;if(local)setTimeout(()=>{try{localStorage.removeItem(LS)}catch(e){}},cfg?0:8000)}
+  },e=>{setSync('err');toast('No se pudo leer tu cuenta: '+(e.code||'error'))});
+ });
+}
+/* actualización automática: al volver a la app, si hay una versión nueva, recarga */
+async function checkUpdate(){if(!$('#modal').hidden||dirtyCfg||dirtyM.size||saving)return;try{const t=await fetch('./?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD)location.reload()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+setInterval(checkUpdate,5*60*1000);
+noLocal=true;S=blank();setSync('saving');route();startFirebase();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
