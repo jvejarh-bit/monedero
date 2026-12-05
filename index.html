@@ -252,6 +252,15 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .cadd,.cnew{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 18px;background:none;border:0;border-top:1px solid var(--line);color:var(--pri);font-weight:700;text-align:left}
 .cadd svg,.cnew svg{width:18px;height:18px}
 .cnew{border:1.5px dashed var(--line);border-radius:18px;justify-content:center;margin-top:4px}
+.wsum{padding:18px 20px;margin-bottom:6px}.wsum>small{color:var(--mut);font-size:14px;display:block}.wsum>b{display:block;font-size:clamp(28px,8vw,36px);line-height:1.15;font-variant-numeric:tabular-nums;margin:2px 0 12px}
+.wbar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--sf2);gap:2px}.wbar i{display:block;height:100%}
+.wleg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--mut)}.wleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.wleg b{color:var(--ink)}
+.wsec{font-size:15px;font-weight:700;color:var(--mut);margin:18px 6px 8px}
+.wrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;min-height:72px;padding:10px 12px 10px 16px;background:none;border:0;text-align:left;color:var(--ink)}
+.wrow+.wrow{border-top:1px solid var(--line)}.wrow:hover{background:var(--sf2)}.wrow>svg{width:16px;height:16px;color:var(--mut)}
+.wn b{display:block;font-size:16px}.wn small,.wa small{display:block;color:var(--mut);font-size:13px}
+.wmini{display:block;height:4px;border-radius:99px;background:var(--sf2);margin-top:6px;overflow:hidden;max-width:160px}.wmini i{display:block;height:100%;border-radius:99px}
+.wa{text-align:right}.wa b{display:block;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:16px}
 .ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.ptabs button{border:1px solid var(--line);background:var(--sf2);border-radius:99px;min-height:40px;padding:0 14px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px}.ptabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}.ptabs svg{width:16px;height:16px}
 .cgrid button{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:1px solid transparent;border-radius:12px;background:none;font-size:13px;font-weight:600;color:var(--ink);line-height:1.2;min-height:76px}
 .cgrid button:hover{background:var(--sf2)}
@@ -627,10 +636,15 @@ function openBudgetView(b){
   dl.querySelectorAll('[data-bc]').forEach(x=>x.onclick=()=>{closeM();ui.catF=x.dataset.bc;ui.q='';$('#q').value='';if(b.wallet!=='all')ui.wallet=b.wallet;ui.mode=b.period==='year'?'year':'month';location.hash='transacciones';render()})})}
 function vWallets(){
  const cnt=id=>S.tx.filter(t=>t.wallet===id).length;
- const mr=(()=>{const a=pd(today());return[ds(new Date(a.getFullYear(),a.getMonth(),1)),ds(new Date(a.getFullYear(),a.getMonth()+1,0))]})();
- return sampleBanner()+`<div class="bar" style="margin-top:0"><span></span><button class="btn sm pri" data-act="newwallet">${ico('plus')}Nueva billetera</button></div>
- <div class="wg">${S.wallets.map(w=>{const b=spentIn(w.id,mr);return`<button class="wc" data-act="wallet" data-id="${esc(w.id)}"><span style="display:flex;gap:12px;align-items:center">${bub(w.icon,w.color,w.name,'lg')}<span><b style="font-size:17px">${esc(w.name)}</b><small>${cnt(w.id)} transacciones${w.excl?' · fuera del total':''}</small></span></span><span><small>Gastado este mes</small><b>${fm(b)}</b></span></button>`}).join('')}</div>`}
-
+ const cm=curMonth(),mr=[cm+'-01',ds(new Date(+cm.slice(0,4),+cm.slice(5,7),0))],mname=cap(MES[+cm.slice(5,7)-1]);
+ const inc=S.wallets.filter(w=>!w.excl),out=S.wallets.filter(w=>w.excl),sp={};S.wallets.forEach(w=>sp[w.id]=spentIn(w.id,mr));
+ const tot=inc.reduce((x,w)=>x+sp[w.id],0);
+ const seg=tot?`<div class="wbar">${inc.filter(w=>sp[w.id]>0).map(w=>`<i style="width:${sp[w.id]/tot*100}%;background:${col(w.color)}" title="${esc(w.name)}"></i>`).join('')}</div><div class="wleg">${inc.map(w=>`<span><i style="background:${col(w.color)}"></i>${esc(w.name)} <b>${tot?Math.round(sp[w.id]/tot*100):0}%</b></span>`).join('')}</div>`:'';
+ const row=(w,base)=>`<button class="wrow" data-act="wallet" data-id="${esc(w.id)}">${bub(w.icon,w.color,w.name)}<span class="wn"><b>${esc(w.name)}</b><small>${cnt(w.id)} movimientos</small>${base?`<span class="wmini"><i style="width:${Math.min(sp[w.id]/base*100,100)}%;background:${col(w.color)}"></i></span>`:''}</span><span class="wa"><b>${fm(sp[w.id])}</b><small>este mes</small></span>${ico('chevron-right')}</button>`;
+ return sampleBanner()+`<section class="card wsum"><small>Gastado en ${esc(mname)}</small><b>${fm(tot)}</b>${seg}</section>
+ ${inc.length?`<div class="wsec">Billeteras</div><section class="cgrp">${inc.map(w=>row(w,tot)).join('')}</section>`:''}
+ ${out.length?`<div class="wsec">Fuera del total</div><section class="cgrp">${out.map(w=>row(w,0)).join('')}</section>`:''}
+ <button class="cnew" data-act="newwallet">${ico('plus')}Nueva billetera</button>`}
 function catOpenSet(){try{return new Set(JSON.parse(localStorage.getItem('monedero.catopen')||'[]'))}catch(e){return new Set()}}
 function vCats(){
  const cnt={};S.tx.forEach(t=>cnt[t.cat]=(cnt[t.cat]||0)+1);
@@ -959,7 +973,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205203757';
+const BUILD='20261205203922';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
