@@ -225,6 +225,15 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;padding:2px}
 #fc{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#fc button{min-height:70px;padding:6px 2px;font-size:13px;gap:3px;overflow-wrap:anywhere;hyphens:auto}#fc .bub{width:34px;height:34px}#fc .bub svg{width:17px;height:17px}
 .cutn{margin:-4px 0 0;font-size:14px;color:var(--ink);background:color-mix(in srgb,#e8a317 18%,var(--sf));border-radius:10px;padding:10px 12px}
+.beh h2{margin:0;font-size:20px}.beh{margin-bottom:2px}
+.bamt{display:flex;gap:8px;align-items:center}.bamt input{flex:1;height:58px!important;font-size:28px!important;font-weight:800;font-variant-numeric:tabular-nums}.bamt .seg{flex:none}
+.bsumm{margin:0 0 6px;font-size:14px;color:var(--ink);background:var(--sf2);border-radius:10px;padding:8px 12px;font-weight:500}
+.cklist{display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ckr{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 12px;background:none;border:0;text-align:left;color:var(--ink);font-weight:500}
+.ckr+.ckr,.ckg,.ckk .ckr{border-top:1px solid var(--line)}.ckr span{min-width:0}.ckr b{display:block;font-weight:600;font-size:15px}.ckr small{display:block;color:var(--mut);font-size:13px}
+.ckr.all{background:var(--sf2)}.ckp{display:flex;align-items:center}.ckp .ckr{flex:1}.cktg{width:48px;min-height:52px;border:0;background:none;display:grid;place-items:center;color:var(--mut)}.cktg svg{transition:transform .15s}.cktg.open svg{transform:rotate(90deg)}
+.ckk{background:color-mix(in srgb,var(--sf2) 60%,var(--sf))}.ckk .ckr{padding-left:34px}
+.cbx{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;color:#fff;background:var(--sf)}.cbx.on{background:var(--pri);border-color:var(--pri)}.cbx svg{width:16px;height:16px;stroke-width:3}
 .ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.ptabs button{border:1px solid var(--line);background:var(--sf2);border-radius:99px;min-height:40px;padding:0 14px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px}.ptabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}.ptabs svg{width:16px;height:16px}
 .cgrid button{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:1px solid transparent;border-radius:12px;background:none;font-size:13px;font-weight:600;color:var(--ink);line-height:1.2;min-height:76px}
 .cgrid button:hover{background:var(--sf2)}
@@ -244,6 +253,8 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}.act .sp{flex:1}
 .dlg .mf>.act{position:sticky;bottom:0;margin:0 -22px calc(-22px - env(safe-area-inset-bottom));padding:12px 22px calc(14px + env(safe-area-inset-bottom));background:var(--sf);border-top:1px solid var(--line);z-index:2}
 .dlg .mf>.act .btn.pri{min-width:130px;min-height:48px;font-size:17px}
+.dlg .mf>.act{flex-wrap:nowrap}.dlg .mf>.act .btn.ghost{padding:0 12px}
+@media(max-width:600px){.dtxt{display:none}}
 .err{color:var(--exp);font-size:14px;margin:0;min-height:1em}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:60;transition:transform .2s;max-width:calc(100vw - 32px);box-shadow:0 10px 30px rgb(0 0 0/.25)}
 #toast:not(.show){opacity:0;visibility:hidden;pointer-events:none}
@@ -646,7 +657,8 @@ function render(){
 function route(){const h=location.hash.slice(1);ui.route=NAV.some(n=>n[0]===h)?h:'transacciones';if(ui.route==='presupuesto')ui.mode='month';render();window.scrollTo(0,0)}
 
 /* ---------- diálogos ---------- */
-function modal(html,mount){const m=$('#modal');if(!document.body.classList.contains('lock')){document.body.style.top=-window.scrollY+'px';document.body.classList.add('lock')}m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;m.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);mount&&mount(m.firstElementChild);const f=m.querySelector('[autofocus]')||m.querySelector('input:not([type=checkbox]),select');if(f){try{f.focus({preventScroll:true})}catch(e){f.focus()}if(document.activeElement!==f)setTimeout(()=>f.focus(),40)}}
+function moneyInput(el){if(!el)return;const f=()=>{const d=el.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');el.value=d?Number(d).toLocaleString('es-CL'):''};f();el.addEventListener('input',f)}
+function modal(html,mount){const m=$('#modal');if(!document.body.classList.contains('lock')){document.body.style.top=-window.scrollY+'px';document.body.classList.add('lock')}m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;m.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);mount&&mount(m.firstElementChild);m.querySelectorAll('#fa,#ba').forEach(moneyInput);const f=m.querySelector('[autofocus]')||m.querySelector('input:not([type=checkbox]),select');if(f){try{f.focus({preventScroll:true})}catch(e){f.focus()}if(document.activeElement!==f)setTimeout(()=>f.focus(),40)}}
 function closeM(){const m=$('#modal');m.hidden=true;m.innerHTML='';const y=-parseInt(document.body.style.top||'0');document.body.classList.remove('lock');document.body.style.top='';if(y)window.scrollTo(0,y)}
 let tT;function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button>Deshacer</button>':''}`;t.className='show';if(undo)t.querySelector('button').onclick=()=>{undo();t.className=''};clearTimeout(tT);tT=setTimeout(()=>t.className='',5500)}
 function confirmBox(title,text,ok,fn){modal(`<div class="mf"><h2>${title}</h2><p style="margin:0">${text}</p><div class="act"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="ok" style="background:var(--exp);border-color:var(--exp)">${ok}</button></div></div>`,d=>d.querySelector('#ok').onclick=()=>{closeM();fn()})}
@@ -670,7 +682,7 @@ function openTx(t,preset){
  <label><span>Fecha</span><input type="date" id="fd" value="${esc(d.date)}"></label>${isNew?'<p class="cutn" id="fcut" hidden></p>':''}
  <label><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}" placeholder="Ej.: almuerzo con el equipo"></label>
  <p class="err" id="ferr"></p>
- <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}Eliminar</button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
+ <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
   const drawCats=()=>{
    const wsel=dl.querySelector('#fw').value,cs=S.cats.filter(c=>!c.kind&&c.type==='exp'&&(!c.wallet||c.wallet===wsel||c.id===origCat));if(!cs.some(c=>c.id===d.cat))d.cat=null;
    const gs=groupCats(cs),tile=(c,cl)=>`<button type="button" data-id="${esc(c.id)}" class="${cl||''}${c.id===d.cat?' on':''}">${bub(c.icon,c.color,c.name,cl?'sm':'')}<span>${esc(c.name)}${cl?' (general)':''}</span></button>`;
@@ -704,7 +716,7 @@ function openTransfer(tid){
  <label class="big"><span>Monto</span><input id="fa" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="0" value="${esc(String(d.amount).replace('.',','))}" autofocus></label>
  <div class="two"><label><span>Desde</span><select id="ff">${walletOpts(d.from)}</select></label><label><span>Hacia</span><select id="ft">${walletOpts(d.to)}</select></label></div>
  <div class="two"><label><span>Fecha</span><input type="date" id="fd" value="${esc(d.date)}"></label><label><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}"></label></div>
- <p class="err" id="ferr"></p><div class="act">${tid?`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}Eliminar</button>`:''}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
+ <p class="err" id="ferr"></p><div class="act">${tid?`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`:''}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
   const del=dl.querySelector('#fdel');if(del)del.onclick=()=>{const old=pair.slice();S.tx=S.tx.filter(t=>t.tid!==tid);closeM();commit(old.map(t=>t.date));toast('Transferencia eliminada',()=>{S.tx.push(...old);commit(old.map(t=>t.date))})};
   dl.querySelector('#f').onsubmit=e=>{e.preventDefault();const err=dl.querySelector('#ferr'),amount=parseAmt(dl.querySelector('#fa').value),from=dl.querySelector('#ff').value,to=dl.querySelector('#ft').value,date=dl.querySelector('#fd').value,note=dl.querySelector('#fn').value.trim();
    if(!(amount>0))return err.textContent='Escribe un monto mayor que cero.';if(from===to)return err.textContent='Elige dos billeteras distintas.';if(!date)return err.textContent='Elige una fecha.';
@@ -720,7 +732,7 @@ function openWallet(w){
  modal(`<form class="mf" id="f" novalidate><h2>${isNew?'Nueva billetera':'Editar billetera'}</h2>
  <label><span>Nombre</span><input id="wn" maxlength="40" value="${esc(o.name)}" placeholder="Ej.: Cuenta corriente" autofocus></label>
  ${pickers(0,o.icon,o.color)}<label class="chk"><input type="checkbox" id="wex" ${o.excl?'checked':''}> No incluir en el total (sus gastos solo se ven al elegirla)</label><p class="err" id="ferr"></p>
- <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}Eliminar</button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
+ <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
   bindPickers(dl,o);
   const del=dl.querySelector('#fdel');if(del)del.onclick=()=>{const n=S.tx.filter(t=>t.wallet===o.id).length;confirmBox('¿Eliminar “'+esc(o.name)+'”?',n?`También se borrarán sus ${n} transacciones. No se puede deshacer.`:'Esta billetera no tiene transacciones.','Eliminar',()=>{const ms=S.tx.filter(t=>t.wallet===o.id).map(t=>t.date);const tids=new Set(S.tx.filter(t=>t.wallet===o.id&&t.tid).map(t=>t.tid));S.tx=S.tx.filter(t=>t.wallet!==o.id&&!tids.has(t.tid));S.wallets=S.wallets.filter(x=>x.id!==o.id);S.budgets=S.budgets.filter(b=>b.wallet!==o.id);commit(ms);toast('Billetera eliminada')})};
   dl.querySelector('#f').onsubmit=e=>{e.preventDefault();const name=dl.querySelector('#wn').value.trim();if(!name)return dl.querySelector('#ferr').textContent='Ponle un nombre.';
@@ -733,7 +745,7 @@ function openCat(c){
  <label><span>Nombre</span><input id="cn" maxlength="40" value="${esc(o.name)}" autofocus></label>
  <div class="two"><label><span>Billetera</span><select id="cw"><option value="">Todas las billeteras</option>${walletOpts(o.wallet)}</select></label><label><span>Categoría padre</span><select id="cgp" ${hasKids?'disabled':''}><option value="">${hasKids?'Es categoría padre ('+kidsOf(o.id).length+' subcategorías)':'Ninguna (categoría principal)'}</option>${hasKids?'':pcands.map(x=>`<option value="${esc(x.id)}" ${o.parent===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>
  ${pickers(0,o.icon,o.color)}<p class="err" id="ferr"></p>
- <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}Eliminar</button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
+ <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
   bindPickers(dl,o);
   const del=dl.querySelector('#fdel');if(del)del.onclick=()=>{const used=S.tx.filter(t=>t.cat===o.id),alt=S.cats.find(x=>x.id!==o.id&&!x.kind&&x.type===o.type&&/^otros/i.test(x.name))||S.cats.find(x=>x.id!==o.id&&!x.kind&&x.type===o.type);
    if(!alt)return dl.querySelector('#ferr').textContent='Necesitas al menos una categoría de este tipo.';
@@ -744,33 +756,53 @@ function openCat(c){
 
 function openBudget(b){
  const isNew=!b,o=b?{...b,cats:[...b.cats]}:{id:uid(),name:'',cats:[],wallet:ui.wallet||'all',amount:'',period:'month',group:''};
- let mode=!o.cats.length?'all':o.cats[0]===REST?'rest':'pick';const sel=new Set(mode==='pick'?o.cats:[]);
- const groups=[...new Set(S.budgets.map(x=>x.group).filter(Boolean))];
- const ecats=S.cats.filter(c=>!c.kind&&c.type==='exp'&&c.id!=='c-adj-out');
- modal(`<form class="mf" id="f" novalidate><h2>${isNew?'Nuevo presupuesto':'Editar presupuesto'}</h2>
- <div class="seg" id="bp"><button type="button" data-v="month">Mensual</button><button type="button" data-v="year">Anual</button></div>
- <label class="big"><span id="bal">Límite</span><input id="ba" inputmode="decimal" value="${esc(String(o.amount).replace('.',','))}" placeholder="0" autofocus></label>
+ if(o.cats[0]===REST)o.cats=[...budCats(o)];
+ const sel=new Set(o.cats);const open=new Set();
+ modal(`<form class="mf be" id="f" novalidate>
+ <div class="bh beh"><span id="bico"></span><span><h2 id="btitle">${isNew?'Nuevo presupuesto':esc(budLabel(o))}</h2><small class="mut">${isNew?'Define el límite y qué gastos cuenta':'Editar presupuesto'}</small></span><span></span></div>
+ <label><span>Billetera</span><select id="bw">${S.wallets.map(w=>`<option value="${esc(w.id)}" ${o.wallet===w.id?'selected':''}>${esc(w.name)}</option>`).join('')}</select></label>
+ <div class="fl"><span>Límite</span><div class="bamt"><input id="ba" inputmode="numeric" pattern="[0-9]*" value="${o.amount?esc(String(Math.round(o.amount))):''}" placeholder="0" autofocus><div class="seg" id="bp"><button type="button" data-v="month">Mensual</button><button type="button" data-v="year">Anual</button></div></div></div>
+ <div class="fl"><span>¿Qué gastos cuenta?</span><p class="bsumm" id="bsum"></p><div class="cklist" id="bck"></div></div>
  <label><span>Nombre (opcional)</span><input id="bn" maxlength="40" value="${esc(o.name)}" placeholder="Si lo dejas vacío, usa el nombre de la categoría"></label>
- <label><span>Billetera</span><select id="bw"><option value="all">Todas (las que cuentan en el total)</option>${walletOpts(o.wallet)}</select></label>
- <div class="fl"><span>Qué gastos cuenta</span><div class="seg" id="bm"><button type="button" data-v="all">Todos</button><button type="button" data-v="pick">Elegir categorías</button><button type="button" data-v="rest">Lo que no tenga otro presupuesto</button></div></div>
- <div class="cgrid" id="bc" style="max-height:260px"></div>
  <p class="err" id="ferr"></p>
- <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}Eliminar</button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
-  const q=x=>dl.querySelector(x);q('#bw').value=o.wallet;
-  const draw=()=>{dl.querySelectorAll('#bp button').forEach(x=>x.classList.toggle('on',x.dataset.v===o.period));q('#bal').textContent=o.period==='year'?'Límite por año':'Límite por mes';
-   dl.querySelectorAll('#bm button').forEach(x=>x.classList.toggle('on',x.dataset.v===mode));
-   q('#bc').style.display=mode==='pick'?'':'none';
-   const tile=(c,cl)=>`<button type="button" data-id="${esc(c.id)}" class="${cl||''}${sel.has(c.id)?' on':''}">${bub(c.icon,c.color,c.name,cl?'sm':'')}<span>${esc(c.name)}${cl?' (incluye sus subcategorías)':''}</span></button>`;
-   q('#bc').innerHTML=groupCats(ecats).map(G=>G.p?tile(G.p,'cgp')+G.cs.map(c=>tile(c)).join(''):'<div class="cgh">Otras categorías</div>'+G.cs.map(c=>tile(c)).join('')).join('')};
+ <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
+  const q=x=>dl.querySelector(x);
+  if(!S.wallets.some(w=>w.id===o.wallet))o.wallet=(S.wallets[0]||{}).id||'all';q('#bw').value=o.wallet;
+  const cats=()=>S.cats.filter(c=>!c.kind&&c.type==='exp'&&(o.wallet==='all'||!c.wallet||c.wallet===o.wallet));
+  const allMode=()=>sel.size===0;
+  const draw=()=>{
+   dl.querySelectorAll('#bp button').forEach(x=>x.classList.toggle('on',x.dataset.v===o.period));
+   const cs=cats(),gs=groupCats(cs),ids=new Set(cs.map(c=>c.id));[...sel].forEach(id=>{if(!ids.has(id))sel.delete(id)});
+   // si todas las subcategorías de un padre están marcadas, se guarda el padre
+   gs.forEach(G=>{if(G.p&&G.cs.length&&G.cs.every(c=>sel.has(c.id))){G.cs.forEach(c=>sel.delete(c.id));sel.add(G.p.id)}});
+   if(!open.size)gs.forEach(G=>{if(G.p&&G.cs.some(c=>sel.has(c.id)))open.add(G.p.id)});
+   const wn=walById(o.wallet).name,chk=(on,dis)=>`<span class="cbx${on?' on':''}${dis?' dis':''}">${on?ico('check')||'✓':''}</span>`;
+   let h=`<button type="button" class="ckr all" data-all="1">${chk(allMode())}<span><b>Todas las categorías</b><small>Todo lo que gastes en ${esc(wn)}</small></span></button>`;
+   gs.forEach(G=>{if(G.p){const pOn=sel.has(G.p.id),n=G.cs.filter(c=>sel.has(c.id)).length,isOpen=open.has(G.p.id);
+     h+=`<div class="ckg"><div class="ckp"><button type="button" class="ckr" data-id="${esc(G.p.id)}" data-par="1">${chk(pOn||allMode())}${bub(G.p.icon,G.p.color,G.p.name,'sm')}<span><b>${esc(G.p.name)}</b><small>${pOn?'Completa ('+G.cs.length+' subcategorías)':n?n+' de '+G.cs.length+' subcategorías':G.cs.length+' subcategorías'}</small></span></button>${G.cs.length?`<button type="button" class="cktg${isOpen?' open':''}" data-tg="${esc(G.p.id)}" aria-label="Ver subcategorías">${ico('chevron-right')||'›'}</button>`:''}</div>
+     ${isOpen?`<div class="ckk">${G.cs.map(c=>`<button type="button" class="ckr" data-id="${esc(c.id)}" data-kid="${esc(G.p.id)}">${chk(sel.has(c.id)||pOn||allMode())}${bub(c.icon,c.color,c.name,'sm')}<span><b>${esc(c.name)}</b></span></button>`).join('')}</div>`:''}</div>`}
+    else h+=G.cs.map(c=>`<button type="button" class="ckr" data-id="${esc(c.id)}">${chk(sel.has(c.id)||allMode())}${bub(c.icon,c.color,c.name,'sm')}<span><b>${esc(c.name)}</b></span></button>`).join('')});
+   q('#bck').innerHTML=h;
+   const names=[...sel].map(id=>catById(id).name+(kidsOf(id).length?' completo':''));
+   q('#bsum').innerHTML=allMode()?`Incluye <b>todo</b> lo que gastes en ${esc(wn)}.`:`Incluye: <b>${esc(names.join(', '))}</b>`;
+   const tmp={...o,cats:[...sel]};q('#bico').innerHTML=budIcon(tmp);if(!isNew)q('#btitle').textContent=q('#bn').value.trim()||budLabel({...tmp,name:''});
+  };
   draw();
+  q('#bw').onchange=()=>{o.wallet=q('#bw').value;sel.clear();open.clear();draw()};
   q('#bp').onclick=e=>{const x=e.target.closest('button');if(x){o.period=x.dataset.v;draw()}};
-  q('#bm').onclick=e=>{const x=e.target.closest('button');if(x){mode=x.dataset.v;draw()}};
-  q('#bc').onclick=e=>{const x=e.target.closest('button');if(!x)return;const id=x.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);x.classList.toggle('on')};
+  q('#bn').oninput=()=>draw();
+  q('#bck').onclick=e=>{const tg=e.target.closest('[data-tg]');if(tg){const id=tg.dataset.tg;open.has(id)?open.delete(id):open.add(id);draw();return}
+   const r=e.target.closest('.ckr');if(!r)return;
+   if(r.dataset.all){sel.clear();draw();return}
+   const id=r.dataset.id,par=r.dataset.kid;
+   if(r.dataset.par){if(sel.has(id))sel.delete(id);else{sel.add(id);kidsOf(id).forEach(k=>sel.delete(k.id))}open.add(id)}
+   else if(par&&sel.has(par)){sel.delete(par);kidsOf(par).forEach(k=>{if(k.id!==id&&cats().some(c=>c.id===k.id))sel.add(k.id)})}
+   else sel.has(id)?sel.delete(id):sel.add(id);
+   draw()};
   const del=q('#fdel');if(del)del.onclick=()=>{const old={...b};S.budgets=S.budgets.filter(x=>x.id!==o.id);closeM();commit([]);toast('Presupuesto eliminado',()=>{S.budgets.push(old);commit([])})};
   q('#f').onsubmit=e=>{e.preventDefault();const a=parseAmt(q('#ba').value);if(!(a>0))return q('#ferr').textContent='Escribe un límite mayor que cero.';
-   if(mode==='pick'&&!sel.size)return q('#ferr').textContent='Elige al menos una categoría.';
-   Object.assign(o,{amount:a,name:q('#bn').value.trim(),wallet:q('#bw').value,cats:mode==='all'?[]:mode==='rest'?[REST]:[...sel]});
-   const i=S.budgets.findIndex(x=>x.id===o.id);i<0?S.budgets.push(o):S.budgets[i]=o;closeM();commit([]);toast('Presupuesto guardado')}})}
+   Object.assign(o,{amount:a,name:q('#bn').value.trim(),wallet:q('#bw').value,cats:[...sel]});
+   const k=S.budgets.findIndex(x=>x.id===o.id);k<0?S.budgets.push(o):S.budgets[k]=o;closeM();commit([]);toast('Presupuesto guardado')}})}
 
 /* ---------- datos de ejemplo ---------- */
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -897,7 +929,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205200151';
+const BUILD='20261205200715';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
