@@ -219,6 +219,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .mf .chk input{width:20px;height:20px;accent-color:var(--pri)}
 .mf .two{gap:12px}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;padding:2px}
+#fc{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#fc button{min-height:70px;padding:6px 2px;font-size:13px;gap:3px;overflow-wrap:anywhere;hyphens:auto}#fc .bub{width:34px;height:34px}#fc .bub svg{width:17px;height:17px}
 .ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.ptabs button{border:1px solid var(--line);background:var(--sf2);border-radius:99px;min-height:40px;padding:0 14px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px}.ptabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}.ptabs svg{width:16px;height:16px}
 .cgrid button{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:1px solid transparent;border-radius:12px;background:none;font-size:13px;font-weight:600;color:var(--ink);line-height:1.2;min-height:76px}
 .cgrid button:hover{background:var(--sf2)}
@@ -236,6 +237,8 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .sw button{width:36px;height:36px;border-radius:50%;border:3px solid var(--sf);box-shadow:0 0 0 1px var(--line)}
 .sw button.on{box-shadow:0 0 0 2px var(--ink)}
 .act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}.act .sp{flex:1}
+.dlg .mf>.act{position:sticky;bottom:0;margin:0 -22px calc(-22px - env(safe-area-inset-bottom));padding:12px 22px calc(14px + env(safe-area-inset-bottom));background:var(--sf);border-top:1px solid var(--line);z-index:2}
+.dlg .mf>.act .btn.pri{min-width:130px;min-height:48px;font-size:17px}
 .err{color:var(--exp);font-size:14px;margin:0;min-height:1em}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:60;transition:transform .2s;max-width:calc(100vw - 32px);box-shadow:0 10px 30px rgb(0 0 0/.25)}
 #toast:not(.show){opacity:0;visibility:hidden;pointer-events:none}
@@ -258,7 +261,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
  .per{flex:1 1 100%}.per #plab{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.per .em{display:none}
  .wsel{flex:1 1 auto}
  .wsel small{max-width:110px}
- .dlg{border-radius:20px 20px 0 0;align-self:end;max-height:92dvh;padding-bottom:env(safe-area-inset-bottom)}
+ .dlg{border-radius:20px 20px 0 0;align-self:end;max-height:92dvh}
  .ov{padding:0}
 }
 </style>
@@ -612,7 +615,7 @@ function render(){
 function route(){const h=location.hash.slice(1);ui.route=NAV.some(n=>n[0]===h)?h:'transacciones';if(ui.route==='presupuesto')ui.mode='month';render();window.scrollTo(0,0)}
 
 /* ---------- diálogos ---------- */
-function modal(html,mount){const m=$('#modal');if(!document.body.classList.contains('lock')){document.body.style.top=-window.scrollY+'px';document.body.classList.add('lock')}m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;m.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);mount&&mount(m.firstElementChild);const f=m.querySelector('[autofocus]')||m.querySelector('input:not([type=checkbox]),select');f&&setTimeout(()=>f.focus(),40)}
+function modal(html,mount){const m=$('#modal');if(!document.body.classList.contains('lock')){document.body.style.top=-window.scrollY+'px';document.body.classList.add('lock')}m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;m.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);mount&&mount(m.firstElementChild);const f=m.querySelector('[autofocus]')||m.querySelector('input:not([type=checkbox]),select');if(f){try{f.focus({preventScroll:true})}catch(e){f.focus()}if(document.activeElement!==f)setTimeout(()=>f.focus(),40)}}
 function closeM(){const m=$('#modal');m.hidden=true;m.innerHTML='';const y=-parseInt(document.body.style.top||'0');document.body.classList.remove('lock');document.body.style.top='';if(y)window.scrollTo(0,y)}
 let tT;function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button>Deshacer</button>':''}`;t.className='show';if(undo)t.querySelector('button').onclick=()=>{undo();t.className=''};clearTimeout(tT);tT=setTimeout(()=>t.className='',5500)}
 function confirmBox(title,text,ok,fn){modal(`<div class="mf"><h2>${title}</h2><p style="margin:0">${text}</p><div class="act"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="ok" style="background:var(--exp);border-color:var(--exp)">${ok}</button></div></div>`,d=>d.querySelector('#ok').onclick=()=>{closeM();fn()})}
@@ -631,7 +634,7 @@ function openTx(t,preset){
  const amtStr=d.amount===''?'':String(d.amount).replace('.',',');
  modal(`<form class="mf" id="f" novalidate>
  <label><span>Billetera</span><select id="fw">${walletOpts(d.wallet)}</select></label>
- <label class="big"><span>Monto</span><input id="fa" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(amtStr)}" autofocus></label>
+ <label class="big"><span>Monto</span><input id="fa" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="0" value="${esc(amtStr)}" autofocus></label>
  <div class="fl"><span>Categoría</span><div class="ptabs" id="fpt"></div><div class="cgrid" id="fc"></div></div>
  <label><span>Fecha</span><input type="date" id="fd" value="${esc(d.date)}"></label>
  <label><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}" placeholder="Ej.: almuerzo con el equipo"></label>
@@ -664,7 +667,7 @@ function openTransfer(tid){
  const pair=tid?S.tx.filter(t=>t.tid===tid):[],out=pair.find(t=>catById(t.cat).type==='exp'),inn=pair.find(t=>catById(t.cat).type==='inc');
  const d=out?{from:out.wallet,to:inn?inn.wallet:'',amount:out.amount,date:out.date,note:out.note}:{from:ui.wallet!=='all'?ui.wallet:S.wallets[0].id,to:(S.wallets.find(w=>w.id!==(ui.wallet!=='all'?ui.wallet:S.wallets[0].id))||{}).id,amount:'',date:today(),note:''};
  modal(`<form class="mf" id="f" novalidate><h2>${tid?'Editar transferencia':'Transferir entre billeteras'}</h2>
- <label class="big"><span>Monto</span><input id="fa" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(String(d.amount).replace('.',','))}" autofocus></label>
+ <label class="big"><span>Monto</span><input id="fa" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="0" value="${esc(String(d.amount).replace('.',','))}" autofocus></label>
  <div class="two"><label><span>Desde</span><select id="ff">${walletOpts(d.from)}</select></label><label><span>Hacia</span><select id="ft">${walletOpts(d.to)}</select></label></div>
  <div class="two"><label><span>Fecha</span><input type="date" id="fd" value="${esc(d.date)}"></label><label><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}"></label></div>
  <p class="err" id="ferr"></p><div class="act">${tid?`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}Eliminar</button>`:''}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
@@ -857,7 +860,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205141751';
+const BUILD='20261205142522';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
