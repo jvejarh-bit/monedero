@@ -260,7 +260,7 @@ const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DIA=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const cap=s=>s[0].toUpperCase()+s.slice(1);
-const ICONS='utensils coffee shopping-cart shopping-bag car bus fuel plane house zap droplet wifi smartphone heart-pulse pill graduation-cap book gamepad-2 film music shirt gift baby dog dumbbell receipt wrench briefcase coins trending-up banknote piggy-bank landmark credit-card wallet hand-coins handshake arrow-left-right sparkles umbrella receipt-text'.split(' ');
+const ICONS='user church paw-print shield-check calendar-clock circle-parking tv bot cloud package scissors school pencil building file-text trash-2 tree-palm stethoscope car-front map-pin sliders-horizontal utensils coffee shopping-cart shopping-bag car bus fuel plane house zap droplet wifi smartphone heart-pulse pill graduation-cap book gamepad-2 film music shirt gift baby dog dumbbell receipt wrench briefcase coins trending-up banknote piggy-bank landmark credit-card wallet hand-coins handshake arrow-left-right sparkles umbrella receipt-text'.split(' ');
 const COLORS=['#18924d','#27ae60','#16a085','#2d9cdb','#2d6cdf','#6c5ce7','#9b51e0','#e84393','#eb5757','#cf2530','#f2994a','#e8a317','#a0522d','#7f8c8d'];
 const KINDS=['tr','debt','repay','loan','collect'];
 const col=c=>typeof c==='string'&&/^#[0-9a-f]{3,8}$/i.test(c)?c:'#7f8c8d';
@@ -288,13 +288,14 @@ function norm(d){
   o.cats=d.cats.filter(c=>c&&c.id&&c.name).map(c=>{const r={id:str(c.id,40),name:str(c.name,40),type:c.type==='inc'?'inc':'exp',icon:ICONS.includes(c.icon)?c.icon:'receipt',color:col(c.color)};if(KINDS.includes(c.kind))r.kind=c.kind;return r});
   SYS.forEach(s=>{if(!o.cats.some(c=>c.id===s.id))o.cats.push({...s})});
  }
- if(Array.isArray(d.wallets))o.wallets=d.wallets.filter(w=>w&&w.id&&w.name).map(w=>({id:str(w.id,40),name:str(w.name,40),icon:ICONS.includes(w.icon)?w.icon:'wallet',color:col(w.color),init:+w.init||0}));
+ if(Array.isArray(d.wallets))o.wallets=d.wallets.filter(w=>w&&w.id&&w.name).map(w=>({id:str(w.id,40),name:str(w.name,40),icon:ICONS.includes(w.icon)?w.icon:'wallet',color:col(w.color),init:+w.init||0,excl:!!w.excl}));
  if(Array.isArray(d.budgets))o.budgets=d.budgets.filter(b=>b&&b.id&&+b.amount>0).map(b=>({id:str(b.id,40),cat:str(b.cat||'all',40),wallet:str(b.wallet||'all',40),amount:+b.amount}));
  if(Array.isArray(d.tx))o.tx=d.tx.filter(t=>t&&t.id&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&+t.amount>0).map(t=>{const r={id:str(t.id,40),wallet:str(t.wallet,40),cat:str(t.cat,40),amount:+t.amount,date:t.date,note:str(t.note,120),with:str(t.with,60),excl:!!t.excl,ts:+t.ts||0};if(t.tid)r.tid=str(t.tid,40);return r});
  return o}
 
 let S=blank();
 const ui={route:'transacciones',wallet:'all',mode:'month',anchor:today(),q:'',catF:null,group:'date',catTab:'exp'};
+try{const g=localStorage.getItem('monedero.group');if(g==='cat'||g==='date')ui.group=g}catch(e){}
 
 /* ---------- guardado: cuenta (db) o este navegador ---------- */
 const LS='monedero.v1';let db=null,me=null,stored=new Set(),dirtyCfg=false,dirtyM=new Set(),saving=false,again=false,saveT=null,syncState='local';
@@ -354,7 +355,9 @@ const catById=id=>S.cats.find(c=>c.id===id)||{id,name:'Sin categoría',type:'exp
 const walById=id=>S.wallets.find(w=>w.id===id)||{id,name:'Billetera eliminada',icon:'wallet',color:'#7f8c8d',init:0};
 const sgn=t=>catById(t.cat).type==='inc'?1:-1;
 const isTr=t=>catById(t.cat).kind==='tr';
-function bal(wid,upto){let b=0;S.wallets.forEach(w=>{if(wid==='all'||w.id===wid)b+=w.init});S.tx.forEach(t=>{if((wid==='all'||t.wallet===wid)&&(!upto||t.date<=upto))b+=sgn(t)*t.amount});return b}
+const exW=()=>new Set(S.wallets.filter(w=>w.excl).map(w=>w.id));
+const inW=(w,t,ex)=>w==='all'?!ex.has(t.wallet):t.wallet===w;
+function bal(wid,upto){let b=0;const ex=exW();S.wallets.forEach(w=>{if(wid==='all'?!w.excl:w.id===wid)b+=w.init});S.tx.forEach(t=>{if(inW(wid,t,ex)&&(!upto||t.date<=upto))b+=sgn(t)*t.amount});return b}
 function range(){const a=pd(ui.anchor),y=a.getFullYear(),m=a.getMonth();let s,e;
  if(ui.mode==='month'){s=new Date(y,m,1);e=new Date(y,m+1,0)}
  else if(ui.mode==='week'){const k=(a.getDay()+6)%7;s=new Date(y,m,a.getDate()-k);e=new Date(y,m,a.getDate()-k+6)}
@@ -366,8 +369,8 @@ function plabel(){const a=pd(ui.anchor),t=new Date();
  if(ui.mode==='month'){const l=cap(MES[a.getMonth()])+' '+a.getFullYear();return a.getMonth()===t.getMonth()&&a.getFullYear()===t.getFullYear()?'<span class="em">Este mes · </span>'+l:l}
  if(ui.mode==='week'){const[s,e]=range(),S1=pd(s),E1=pd(e);return S1.getDate()+' '+MES[S1.getMonth()].slice(0,3)+' – '+E1.getDate()+' '+MES[E1.getMonth()].slice(0,3)}
  if(ui.mode==='year')return String(a.getFullYear());return'Todo el período'}
-function txs(o={}){const[s,e]=o.range||range(),q=o.noq?'':ui.q.trim().toLowerCase(),w=o.wallet||ui.wallet;
- return S.tx.filter(t=>(w==='all'||t.wallet===w)&&t.date>=s&&t.date<=e&&(o.noq||!ui.catF||t.cat===ui.catF)&&(!q||(t.note+' '+t.with+' '+catById(t.cat).name+' '+walById(t.wallet).name).toLowerCase().includes(q)))
+function txs(o={}){const[s,e]=o.range||range(),q=o.noq?'':ui.q.trim().toLowerCase(),w=o.wallet||ui.wallet,ex=exW();
+ return S.tx.filter(t=>inW(w,t,ex)&&t.date>=s&&t.date<=e&&(o.noq||!ui.catF||t.cat===ui.catF)&&(!q||(t.note+' '+t.with+' '+catById(t.cat).name+' '+walById(t.wallet).name).toLowerCase().includes(q)))
   .sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts)}
 function dayName(d){const t=today();if(d===t)return'Hoy';if(d===addDays(t,-1))return'Ayer';if(d===addDays(t,1))return'Mañana';return cap(DIA[pd(d).getDay()])}
 const people=()=>[...new Set(S.tx.map(t=>t.with).filter(Boolean))].sort();
@@ -431,7 +434,7 @@ function vReport(){
   let off=0;const C=2*Math.PI*48;const arcs=rows.map(([id,v])=>{const c=catById(id),len=v/total*C,a=`<circle cx="60" cy="60" r="48" fill="none" stroke="${col(c.color)}" stroke-width="18" stroke-dasharray="${Math.max(len-1.2,.1)} ${C}" stroke-dashoffset="${-off}"><title>${esc(c.name)}: ${fm(v)}</title></circle>`;off+=len;return a}).join('');
   return`<div class="card pad"><h2>${title}</h2><div class="donut"><div class="dw"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--sf2)" stroke-width="18"/>${arcs}</svg><div class="c"><small>Total</small><b class="${type}">${fm(total)}</b></div></div><ul class="cl">${rows.map(([id,v])=>{const c=catById(id);return`<li><button data-act="repcat" data-id="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/total*100)}%</em></span><b>${fm(v)}</b></button></li>`}).join('')}</ul></div></div>`};
  draws=[()=>drawBars($('#bars'),bucket)];
- return sampleBanner()+`<h1>${inc>=exp?'Ahorraste '+fm(inc-exp):'Gastaste '+fm(exp-inc)+' más de lo que ganaste'}</h1>
+ return sampleBanner()+`<h1>${!inc?'Gastaste '+fm(exp):inc>=exp?'Ahorraste '+fm(inc-exp):'Gastaste '+fm(exp-inc)+' más de lo que ganaste'}</h1>
  <div class="grid3"><div class="card stat"><small>Saldo inicial</small><b>${fm(open)}</b></div><div class="card stat"><small>Saldo final</small><b>${fm(close)}</b></div><div class="card stat"><small>Ingreso neto</small><b class="${inc-exp<0?'exp':'inc'}">${fmS(inc-exp)}</b></div></div>
  <div class="card pad" style="margin:14px 0"><div class="bar" style="margin:0 0 6px"><h2 style="margin:0">Ingresos y gastos ${ui.mode==='month'||ui.mode==='week'?'por día':'por mes'}</h2><div class="leg"><span><i style="background:var(--inc)"></i>Ingresos ${fm(inc)}</span><span><i style="background:var(--exp)"></i>Gastos ${fm(exp)}</span></div></div><div class="fig"><svg id="bars" role="img" aria-label="Gráfico de barras de ingresos y gastos"></svg></div></div>
  <div class="two">${donut('Gastos por categoría','exp',exp)}${donut('Ingresos por categoría','inc',inc)}</div>
@@ -449,7 +452,7 @@ function drawBars(el,data){if(!el)return;const W=el.clientWidth,H=el.clientHeigh
 function vBudget(){
  const a=pd(ui.anchor),ms=ds(new Date(a.getFullYear(),a.getMonth(),1)),me2=ds(new Date(a.getFullYear(),a.getMonth()+1,0)),t=today();
  const isCur=t>=ms&&t<=me2,daysLeft=isCur?pd(me2).getDate()-pd(t).getDate()+1:0,frac=isCur?(pd(t).getDate()-.5)/pd(me2).getDate():t>me2?1:0;
- const spent=b=>S.tx.filter(x=>x.date>=ms&&x.date<=me2&&!x.excl&&!isTr(x)&&catById(x.cat).type==='exp'&&(b.wallet==='all'||x.wallet===b.wallet)&&(b.cat==='all'||x.cat===b.cat)).reduce((s,x)=>s+x.amount,0);
+ const ex=exW(),spent=b=>S.tx.filter(x=>x.date>=ms&&x.date<=me2&&!x.excl&&!isTr(x)&&catById(x.cat).type==='exp'&&inW(b.wallet,x,ex)&&(b.cat==='all'||x.cat===b.cat)).reduce((s,x)=>s+x.amount,0);
  if(!S.budgets.length)return`<h1>Presupuesto de ${MES[a.getMonth()]}</h1>`+emptyBox('Ponle un techo a tus gastos','Crea un presupuesto mensual por categoría (o uno para todos tus gastos) y mira cuánto te queda cada día.',`<button class="btn pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button>`);
  const rows=S.budgets.map(b=>({b,sp:spent(b)}));
  const tot=rows.find(r=>r.b.cat==='all'&&r.b.wallet==='all'),T=tot?{lim:tot.b.amount,sp:tot.sp}:{lim:rows.reduce((s,r)=>s+r.b.amount,0),sp:rows.reduce((s,r)=>s+r.sp,0)};
@@ -463,8 +466,8 @@ function vBudget(){
 
 function vWallets(){
  const cnt=id=>S.tx.filter(t=>t.wallet===id).length;
- return sampleBanner()+`<h1>Tus billeteras suman ${fm(bal('all',today()))}</h1><div class="bar" style="margin-top:0"><span class="mut">Saldo a hoy, sin contar transacciones programadas.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="transfer" ${S.wallets.length<2?'disabled':''}>${ico('arrow-left-right')}Transferir</button><button class="btn sm pri" data-act="newwallet">${ico('plus')}Nueva billetera</button></div></div>
- <div class="wg">${S.wallets.map(w=>{const b=bal(w.id,today());return`<button class="wc" data-act="wallet" data-id="${esc(w.id)}"><span style="display:flex;gap:12px;align-items:center">${bub(w.icon,w.color,w.name,'lg')}<span><b style="font-size:17px">${esc(w.name)}</b><small>${cnt(w.id)} transacciones</small></span></span><span><small>Saldo actual</small><b class="${b<0?'exp':''}">${fm(b)}</b></span></button>`}).join('')}<button class="wc newc" data-act="newwallet">${ico('plus')}Agregar billetera</button></div>`}
+ return sampleBanner()+`<h1>Tus billeteras suman ${fm(bal('all',today()))}</h1><div class="bar" style="margin-top:0"><span class="mut">Saldo a hoy, sin contar transacciones programadas${S.wallets.some(w=>w.excl)?' ni las billeteras fuera del total':''}.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="transfer" ${S.wallets.length<2?'disabled':''}>${ico('arrow-left-right')}Transferir</button><button class="btn sm pri" data-act="newwallet">${ico('plus')}Nueva billetera</button></div></div>
+ <div class="wg">${S.wallets.map(w=>{const b=bal(w.id,today());return`<button class="wc" data-act="wallet" data-id="${esc(w.id)}"><span style="display:flex;gap:12px;align-items:center">${bub(w.icon,w.color,w.name,'lg')}<span><b style="font-size:17px">${esc(w.name)}</b><small>${cnt(w.id)} transacciones${w.excl?' · fuera del total':''}</small></span></span><span><small>Saldo actual</small><b class="${b<0?'exp':''}">${fm(b)}</b></span></button>`}).join('')}<button class="wc newc" data-act="newwallet">${ico('plus')}Agregar billetera</button></div>`}
 
 function vCats(){
  const tab=ui.catTab,cnt={};S.tx.forEach(t=>cnt[t.cat]=(cnt[t.cat]||0)+1);
@@ -490,6 +493,7 @@ function vSettings(){
  <div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p class="mut" style="font-size:14px;margin:6px 0 0">Tus datos viven solo en este teléfono o computador: no se envían a ningún servidor. Descarga un respaldo de vez en cuando; si borras los datos del navegador o desinstalas la app, se pierden.</p></div>
  <div class="card pad"><h2>Respaldo</h2><p class="mut" style="font-size:14px;margin-top:0">Copia este texto para guardar un respaldo, o pega uno para restaurarlo.</p><textarea id="exp" readonly aria-label="Respaldo">${esc(JSON.stringify(S))}</textarea><div class="row2" style="margin:10px 0 18px"><button class="btn sm pri" data-act="dl">Descargar respaldo</button><button class="btn sm" data-act="copy">Copiar respaldo</button></div>
  <textarea id="imp" placeholder="Pega aquí un respaldo…" aria-label="Importar respaldo"></textarea><div class="row2" style="margin-top:10px"><button class="btn sm" data-act="import">Restaurar respaldo</button><label class="btn sm" style="position:relative">Abrir archivo de respaldo<input type="file" id="impFile" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><span class="err" id="impErr"></span></div></div>
+ <div class="card pad"><h2>Importar desde Money Lover</h2><p class="mut" style="font-size:14px;margin-top:0">En la app de Money Lover exporta cada cartera a CSV (o la cartera Total) y selecciona aquí todos los archivos juntos. Los duplicados entre la cartera Total y las demás se descartan solos. Reemplaza los datos que tengas ahora.</p><div class="row2"><label class="btn sm pri" style="position:relative">Elegir archivos CSV<input type="file" id="mlFile" multiple accept=".csv,text/csv,text/plain,text/tab-separated-values" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><span class="err" id="mlErr"></span></div></div>
  <div class="card pad"><h2>Empezar de nuevo</h2><div class="row2"><button class="btn sm" data-act="sample">Cargar datos de ejemplo</button><button class="btn sm danger" data-act="wipe">Borrar todos mis datos</button></div></div></div>`}
 
 /* ---------- render ---------- */
@@ -568,13 +572,13 @@ function openWallet(w){
  modal(`<form class="mf" id="f" novalidate><h2>${isNew?'Nueva billetera':'Editar billetera'}</h2>
  <label><span>Nombre</span><input id="wn" maxlength="40" value="${esc(o.name)}" placeholder="Ej.: Cuenta corriente" autofocus></label>
  <label><span>Saldo inicial</span><input id="wi" inputmode="decimal" value="${o.init?esc(String(o.init).replace('.',',')):''}" placeholder="0"></label>
- ${pickers(0,o.icon,o.color)}<label class="chk"><input type="checkbox" id="wneg"> El saldo inicial es negativo (por ejemplo, una tarjeta con deuda)</label><p class="err" id="ferr"></p>
+ ${pickers(0,o.icon,o.color)}<label class="chk"><input type="checkbox" id="wneg"> El saldo inicial es negativo (por ejemplo, una tarjeta con deuda)</label><label class="chk"><input type="checkbox" id="wex" ${o.excl?'checked':''}> No incluir en el total (sus movimientos solo se ven al elegirla)</label><p class="err" id="ferr"></p>
  <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}Eliminar</button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
   bindPickers(dl,o);dl.querySelector('#wneg').checked=o.init<0;if(o.init<0)dl.querySelector('#wi').value=String(-o.init).replace('.',',');
   const del=dl.querySelector('#fdel');if(del)del.onclick=()=>{const n=S.tx.filter(t=>t.wallet===o.id).length;confirmBox('¿Eliminar “'+esc(o.name)+'”?',n?`También se borrarán sus ${n} transacciones. No se puede deshacer.`:'Esta billetera no tiene transacciones.','Eliminar',()=>{const ms=S.tx.filter(t=>t.wallet===o.id).map(t=>t.date);const tids=new Set(S.tx.filter(t=>t.wallet===o.id&&t.tid).map(t=>t.tid));S.tx=S.tx.filter(t=>t.wallet!==o.id&&!tids.has(t.tid));S.wallets=S.wallets.filter(x=>x.id!==o.id);S.budgets=S.budgets.filter(b=>b.wallet!==o.id);commit(ms);toast('Billetera eliminada')})};
   dl.querySelector('#f').onsubmit=e=>{e.preventDefault();const name=dl.querySelector('#wn').value.trim();if(!name)return dl.querySelector('#ferr').textContent='Ponle un nombre.';
    const iv=dl.querySelector('#wi').value.trim(),init=iv?parseAmt(iv):0;if(isNaN(init))return dl.querySelector('#ferr').textContent='Revisa el saldo inicial.';
-   Object.assign(o,{name,init:dl.querySelector('#wneg').checked?-init:init});const i=S.wallets.findIndex(x=>x.id===o.id);i<0?S.wallets.push(o):S.wallets[i]=o;closeM();commit([]);toast(isNew?'Billetera creada':'Billetera actualizada')}})}
+   Object.assign(o,{name,init:dl.querySelector('#wneg').checked?-init:init,excl:dl.querySelector('#wex').checked});const i=S.wallets.findIndex(x=>x.id===o.id);i<0?S.wallets.push(o):S.wallets[i]=o;closeM();commit([]);toast(isNew?'Billetera creada':'Billetera actualizada')}})}
 
 function openCat(c){
  const isNew=!c,o=c?{...c}:{id:'c-'+uid(),name:'',type:ui.catTab==='inc'?'inc':'exp',icon:'sparkles',color:'#2d9cdb'};
@@ -637,12 +641,57 @@ function sampleData(){
  d.budgets=[{id:'b1',cat:'all',wallet:'all',amount:R(900000)},{id:'b2',cat:'c-comida',wallet:'all',amount:R(110000)},{id:'b3',cat:'c-super',wallet:'all',amount:R(240000)},{id:'b4',cat:'c-entret',wallet:'all',amount:R(40000)},{id:'b5',cat:'c-transp',wallet:'all',amount:R(70000)}];
  return d}
 
+
+/* ---------- importar CSV de Money Lover ---------- */
+async function readText(f){const b=new Uint8Array(await f.arrayBuffer());let enc='utf-8';if(b[0]===0xFF&&b[1]===0xFE)enc='utf-16le';else if(b[0]===0xFE&&b[1]===0xFF)enc='utf-16be';return new TextDecoder(enc).decode(b).replace(/^﻿/,'')}
+function splitLine(l,d){const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const c=l[i];if(q){if(c==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}else if(c==='"')q=true;else if(c===d){out.push(cur);cur=''}else cur+=c}out.push(cur);return out.map(x=>x.trim())}
+const unacc=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+function parseML(text){
+ const lines=text.split(/\r?\n/).filter(l=>l.trim());if(lines.length<2)return[];
+ const d=lines[0].includes('\t')?'\t':lines[0].split(';').length>lines[0].split(',').length?';':',';
+ const H=splitLine(lines[0],d).map(unacc),ix=names=>H.findIndex(h=>names.includes(h));
+ const I={date:ix(['fecha','date']),cat:ix(['categoria','category']),amt:ix(['cantidad','amount','monto','importe']),note:ix(['nota','note','notas','notes']),wal:ix(['cuenta','wallet','account','cartera','billetera']),cur:ix(['moneda','currency']),with:ix(['con','with'])};
+ if(I.date<0||I.cat<0||I.amt<0)throw new Error('cols');
+ return lines.slice(1).map(l=>{const c=splitLine(l,d);return{date:c[I.date]||'',cat:c[I.cat]||'Sin categoría',amt:c[I.amt]||'',note:I.note>=0?c[I.note]||'':'',wal:I.wal>=0?c[I.wal]||'Billetera':'Billetera',cur:I.cur>=0?c[I.cur]||'':'',with:I.with>=0?c[I.with]||'':''}})}
+function mlAmount(s){s=String(s).replace(/[^\d.,-]/g,'');if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');return +s}
+const ICON_RULES=[[/super/,'shopping-cart'],[/coleg|preu|univers|educa/,'school'],[/escolar|libro|util/,'pencil'],[/combust|bencin|gasolin/,'fuel'],[/comid|restaur|almuer/,'utensils'],[/cafe/,'coffee'],[/vestu|ropa/,'shirt'],[/seguro/,'shield-check'],[/hogar|casa|arriendo|bellavista/,'house'],[/diezmo|ministe|iglesia|ofrenda/,'church'],[/cuidado|pelu|belleza/,'scissors'],[/comunes|edificio/,'building'],[/prest|credito|banco|camdes|contribuc/,'landmark'],[/cuota/,'calendar-clock'],[/anual/,'calendar-clock'],[/^cuentas|luz|agua|gas\b/,'zap'],[/ahorro/,'piggy-bank'],[/manten|repara/,'wrench'],[/vehic|permiso|soap|prt|auto/,'car-front'],[/imprevist/,'umbrella'],[/milo|mascot|perro|gato|veterin/,'paw-print'],[/regalo/,'gift'],[/medicam|farmac/,'pill'],[/medic|salud|dentist/,'stethoscope'],[/stream|netflix|tv/,'tv'],[/wom|movil|celular|telef/,'smartphone'],[/vtr|internet|wifi/,'wifi'],[/^ia$|chatgpt|claude/,'bot'],[/estacion|parking/,'circle-parking'],[/vacacion|viaje/,'tree-palm'],[/aliexpress|amazon|compra/,'package'],[/entreten|juego|cine/,'gamepad-2'],[/aseo|basura/,'trash-2'],[/mesada/,'coins'],[/icloud|nube|cloud/,'cloud'],[/tramite/,'file-text'],[/traspaso|transfer|dolar/,'banknote'],[/sueldo|salario/,'briefcase'],[/venta/,'banknote'],[/otro/,'receipt'],[/titan/,'receipt']];
+const iconFor=n=>{const u=unacc(n);for(const[r,i]of ICON_RULES)if(r.test(u))return i;return/^[a-zñ]+$/i.test(n.trim())&&n.trim()[0]===n.trim()[0].toUpperCase()?'user':'receipt'};
+function buildFromML(files){
+ const best=new Map();
+ files.forEach(rows=>{const seen=new Map();rows.forEach(r=>{const k=[r.date,r.cat,r.amt,r.note,r.wal].join('\u0001');const n=(seen.get(k)||0)+1;seen.set(k,n);const b=best.get(k);if(!b||b.length<n)best.set(k,(b||[]).concat([r]))})});
+ let rows=[...best.values()].flat(),bad=0;
+ const parts=rows.map(r=>r.date.split(/[\/.-]/).map(Number));
+ const mdy=parts.some(p=>p[1]>12&&p[0]<=12)&&!parts.some(p=>p[0]>12&&p[0]<1000);
+ const d=blank();const curs={};rows.forEach(r=>{if(/^[A-Z]{3}$/.test(r.cur))curs[r.cur]=(curs[r.cur]||0)+1});const cur=Object.entries(curs).sort((a,b)=>b[1]-a[1])[0];if(cur)d.cur=cur[0];
+ d.cats=SYS.map(c=>({...c}));const catMap=new Map(),walMap=new Map();let ci=0;
+ const ADJ={inc:{id:'c-adj-in',name:'Ajuste de saldo (+)',type:'inc',icon:'sliders-horizontal',color:'#7f8c8d'},exp:{id:'c-adj-out',name:'Ajuste de saldo (−)',type:'exp',icon:'sliders-horizontal',color:'#7f8c8d'}};
+ const getCat=(name,type)=>{const k=type+'|'+name;if(!catMap.has(k)){const c={id:'c-'+uid(),name:name.slice(0,40),type,icon:iconFor(name),color:COLORS[ci++%COLORS.length]};catMap.set(k,c);d.cats.push(c)}return catMap.get(k).id};
+ const getWal=name=>{if(!walMap.has(name)){const u=unacc(name),w={id:'w-'+uid(),name:name.slice(0,40),icon:/efectivo|cash/.test(u)?'banknote':/card|tarjeta|visa|master|credito/.test(u)?'credit-card':/banco|cuenta|bank|corriente|vista/.test(u)?'landmark':/anual/.test(u)?'calendar-clock':'wallet',color:COLORS[(walMap.size*5+3)%COLORS.length],init:0,excl:false};walMap.set(name,w);d.wallets.push(w)}return walMap.get(name).id};
+ let ts=0;
+ rows.forEach((r,i)=>{const p=parts[i];const[dd,mm,yy]=p[0]>999?[p[2],p[1],p[0]]:mdy?[p[1],p[0],p[2]]:p;const amount=mlAmount(r.amt);
+  if(!(yy>1900&&mm>=1&&mm<=12&&dd>=1&&dd<=31)||!amount){bad++;return}
+  const date=yy+'-'+pad(mm)+'-'+pad(dd),type=amount>0?'inc':'exp',u=unacc(r.cat);
+  const adj=/^(transferencia (entrante|saliente)|incoming transfer|outgoing transfer)$/.test(u)||/^(ajustar saldo|adjust balance)$/.test(unacc(r.note));
+  let cat;if(adj){if(!d.cats.some(c=>c.id===ADJ[type].id))d.cats.push({...ADJ[type]});cat=ADJ[type].id}else cat=getCat(r.cat,type);
+  d.tx.push({id:uid(),wallet:getWal(r.wal),cat,amount:Math.abs(amount),date,note:r.note.slice(0,120),with:r.with.slice(0,60),excl:adj,ts:ts++})});
+ if(!d.cats.some(c=>c.type==='inc'&&!c.kind&&c.id!=='c-adj-in'))d.cats.push({id:'c-sueldo',name:'Sueldo',type:'inc',icon:'briefcase',color:'#18924d'},{id:'c-otrosi',name:'Otros ingresos',type:'inc',icon:'piggy-bank',color:'#9b51e0'});
+ if(!d.cats.some(c=>c.type==='exp'&&!c.kind))d.cats.push({id:'c-otrosg',name:'Otros gastos',type:'exp',icon:'receipt',color:'#7f8c8d'});
+ return{d,bad,dup:files.reduce((s,f)=>s+f.length,0)-rows.length}}
+async function importML(files){
+ const err=document.getElementById('mlErr');if(err)err.textContent='Leyendo…';
+ let parsed;try{parsed=await Promise.all(files.map(async f=>parseML(await readText(f))))}catch(e){if(err)err.textContent='No reconozco ese archivo: debe ser un CSV exportado desde Money Lover.';return}
+ const{d,bad,dup}=buildFromML(parsed);
+ if(!d.tx.length){if(err)err.textContent='No encontré transacciones en esos archivos.';return}
+ if(err)err.textContent='';
+ const ws=d.wallets.map(w=>w.name).join(', ');
+ confirmBox('¿Importar desde Money Lover?',`Encontré <b>${d.tx.length}</b> transacciones en ${d.wallets.length} cartera${d.wallets.length===1?'':'s'} (${esc(ws)}) y ${d.cats.filter(c=>!c.kind).length} categorías.${dup?` Descarté ${dup} repetidas.`:''}${bad?` ${bad} filas no se pudieron leer.`:''} Tus datos actuales se reemplazarán.`,'Importar',()=>{S=norm(d);ui.wallet='all';ui.catF=null;ui.anchor=today();commit(true);location.hash='transacciones';toast(`Importadas ${d.tx.length} transacciones. Revisa en Billeteras si alguna debe quedar fuera del total.`)})}
+
 /* ---------- eventos ---------- */
 $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
  switch(a){
   case'tx':openTx(S.tx.find(t=>t.id===id));break;
   case'add':openTx();break;
-  case'group':ui.group=b.dataset.v;render();break;
+  case'group':ui.group=b.dataset.v;try{localStorage.setItem('monedero.group',ui.group)}catch(_){}render();break;
   case'clearcat':ui.catF=null;render();break;
   case'repcat':ui.catF=id;ui.q='';$('#q').value='';location.hash='transacciones';break;
   case'newwallet':openWallet();break;
@@ -663,7 +712,8 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
    if(!o||!Array.isArray(o.tx)||!Array.isArray(o.wallets)){$('#impErr').textContent='Al respaldo le faltan billeteras o transacciones.';break}
    confirmBox('¿Restaurar este respaldo?','Reemplazará todos tus datos actuales.','Restaurar',()=>{S=norm(o);commit(true);toast('Respaldo restaurado')});break}
  }});
-$('#view').addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0]){e.target.files[0].text().then(t=>{$('#imp').value=t;$('#view').querySelector('[data-act=import]').click()})}
+$('#view').addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0]){e.target.files[0].text().then(t=>{$('#imp').value=t;$('#view').querySelector('[data-act=import]').click()});e.target.value=''}
+ if(e.target.id==='mlFile'&&e.target.files.length){importML([...e.target.files]);e.target.value=''}
  if(e.target.id==='curSel'){S.cur=e.target.value;commit([]);toast('Moneda cambiada a '+S.cur)}});
 $('#wpick').onchange=e=>{ui.wallet=e.target.value;render()};
 $('#pprev').onclick=()=>shift(-1);$('#pnext').onclick=()=>shift(1);
