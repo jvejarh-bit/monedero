@@ -929,7 +929,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205201439';
+const BUILD='20261205201730';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
@@ -1010,10 +1010,14 @@ function startFirebase(){
  });
 }
 /* actualización automática: al volver a la app, si hay una versión nueva, recarga */
-async function checkUpdate(force){if(!force&&(!$('#modal').hidden||dirtyCfg||dirtyM.size||saving||jrLoad()))return;try{const t=await fetch('./?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD){try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload();return true}}catch(e){}return false}
+async function checkUpdate(force){if(!force&&(!$('#modal').hidden||dirtyCfg||dirtyM.size||saving||jrLoad()))return;try{const t=await fetch('./?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD){try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}try{sessionStorage.setItem('monedero.updated','1')}catch(_){}location.reload();return true}}catch(e){}return false}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 window.addEventListener('pageshow',()=>checkUpdate());window.addEventListener('focus',()=>checkUpdate());setTimeout(()=>checkUpdate(),3000);
-setInterval(checkUpdate,5*60*1000);
+let verTag=null;
+async function pollUpdate(){if(document.visibilityState!=='visible')return;try{const r=await fetch('./',{method:'HEAD',cache:'no-store'});const t=r.headers.get('etag')||r.headers.get('last-modified');if(!t)return;if(verTag===null){verTag=t;return}if(t!==verTag){const done=await checkUpdate();if(done===false)verTag=t}}catch(e){}}
+setInterval(pollUpdate,30000);setTimeout(pollUpdate,1500);
+$('#modal').addEventListener('click',()=>setTimeout(()=>{if($('#modal').hidden&&verTag)pollUpdate()},500));
+try{if(sessionStorage.getItem('monedero.updated')){sessionStorage.removeItem('monedero.updated');setTimeout(()=>toast('App actualizada'),1200)}}catch(e){}
 noLocal=true;S=blank();setSync('saving');route();startFirebase();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
