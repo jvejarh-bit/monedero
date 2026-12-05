@@ -622,7 +622,7 @@ function vCats(){
  const card=(c,par)=>{const n=(cnt[c.id]||0)+(par?kidsOf(c.id).reduce((x,k)=>x+(cnt[k.id]||0),0):0);return`<button class="cb${par?' par':''}" ${tab==='debt'?'disabled':`data-act="cat" data-id="${esc(c.id)}"`}>${bub(c.icon,c.color,c.name,par?'lg':'')}<span><b>${esc(c.name)}</b><small>${par?kidsOf(c.id).length+' subcategorías · ':''}${n} transacciones${ui.catWal==='all'&&c.wallet?' · '+esc(walById(c.wallet).name):''}</small></span></button>`};
  const wsel=S.wallets.length?`<div class="seg" style="margin-bottom:12px">${S.wallets.map(w=>[w.id,w.name]).map(([k,l])=>`<button class="${ui.catWal===k?'on':''}" data-act="catwal" data-v="${esc(k)}">${esc(l)}</button>`).join('')}</div>`:'';
  const gs=tab==='debt'?[{p:null,cs:list}]:groupCats(list);
- return`<div class="bar" style="margin-top:0"><span class="mut">Categorías de gasto, por billetera.</span>${tab!=='debt'?`<button class="btn sm pri" data-act="newcat">${ico('plus')}Nueva categoría</button>`:''}</div>
+ return`<div class="bar" style="margin-top:0"><span></span>${tab!=='debt'?`<button class="btn sm pri" data-act="newcat">${ico('plus')}Nueva categoría</button>`:''}</div>
  ${tab==='debt'?'<p class="mut" style="margin-top:0">Estas categorías son fijas: con ellas se calculan tus deudas y préstamos.</p>':''}
  ${tab!=='debt'?wsel:''}${gs.map(G=>G.p?card(G.p,true)+(G.cs.length?`<div class="cg kids">${G.cs.map(c=>card(c)).join('')}</div>`:''):(gs.length>1?'<div class="cgh2">Sin categoría padre</div>':'')+`<div class="cg">${G.cs.map(c=>card(c)).join('')}</div>`).join('')}`}
 
@@ -938,7 +938,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205203007';
+const BUILD='20261205203350';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
