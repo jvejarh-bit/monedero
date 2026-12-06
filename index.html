@@ -266,7 +266,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .cgrp.day{margin-bottom:6px}.cgrp.day .row{min-height:60px;padding:8px 16px;gap:12px}.cgrp.day .row:hover{background:var(--sf2)}.cgrp.day .row+.row{border-top:1px solid var(--line)}.cgrp.day .rt b{font-size:15px}
 .cgrp.pad{padding:18px}.rep h2{margin:0 0 6px}.rep .cl button{min-height:52px;padding:6px 4px}
 .pbar{display:block;height:4px;border-radius:99px;background:var(--sf2);margin-top:5px;overflow:hidden;max-width:180px}.pbar i{display:block;height:100%;border-radius:99px}
-.cl span em{margin-left:6px}.dlg:has(.bview){min-height:min(88dvh,760px)}.bview .bvt{box-shadow:none;margin:0 0 4px}.bview .bvt .row{padding:8px 12px;min-height:54px}.cl .wtag{display:block;color:var(--mut);font-size:12px;font-weight:500;line-height:1.3;margin-top:1px}
+.cl span em{margin-left:6px}.bview .bvt{box-shadow:none;margin:0 0 4px}.bview .bvt .row{padding:8px 12px;min-height:54px}.cl .wtag{display:block;color:var(--mut);font-size:12px;font-weight:500;line-height:1.3;margin-top:1px}
 .card{border-radius:18px}.bsum,.bgroup{border-radius:18px}.bgroup{box-shadow:var(--sh)}
 .brow{padding:10px 16px 12px;gap:7px}.brow .bh{gap:12px}.brow .bh b{font-size:16px;line-height:1.25}.brow .bh small{font-size:13px;line-height:1.3}.brow .bh .bub{width:40px;height:40px}.brow .bh .bub svg{width:20px;height:20px}.brow .br{text-align:right}.brow .br b{font-size:16px;font-variant-numeric:tabular-nums}
 .brow .track{height:6px;margin-left:52px}.brow .track>u{top:-3px;bottom:-3px}.brow.kid{padding-left:30px}.brow.kid::before{left:20px}
@@ -648,7 +648,7 @@ function vBudget(){
 function openBudgetView(b0){
  const b=budAt(b0)||b0;
  const[s0,e0]=budRange(b),cs=budCats(b),ex=exW(),q=budPeriod(b.period);
- const m={},bt=[];S.tx.forEach(x=>{if(x.date>=s0&&x.date<=e0&&!x.excl&&!isTr(x)&&catById(x.cat).type==='exp'&&inW(b.wallet,x,ex)&&(!cs||cs.has(x.cat))){m[x.cat]=(m[x.cat]||0)+x.amount;bt.push(x)}});bt.sort((x,y)=>y.date.localeCompare(x.date)||y.ts-x.ts);
+ const m={};S.tx.forEach(x=>{if(x.date>=s0&&x.date<=e0&&!x.excl&&!isTr(x)&&catById(x.cat).type==='exp'&&inW(b.wallet,x,ex)&&(!cs||cs.has(x.cat))){m[x.cat]=(m[x.cat]||0)+x.amount}});
  const rows=Object.entries(m).sort((x,y)=>y[1]-x[1]),sp=rows.reduce((x,r)=>x+r[1],0),left=b.amount-sp;
  const mi=+e0.slice(5,7)-1,per=b.period==='year'?(mi===0?'Enero':'Enero a '+MES[mi])+' '+s0.slice(0,4):cap(MES[+s0.slice(5,7)-1])+' '+s0.slice(0,4);
  modal(`<div class="mf bview"><div class="bh">${budIcon(b)}<span><h2>${esc(budLabel(b))}</h2><small class="mut">${esc(per)}${b.wallet!=='all'?' · '+esc(walById(b.wallet).name):''}</small></span><span></span></div>
@@ -656,10 +656,8 @@ function openBudgetView(b0){
  ${q.isCur&&left>0&&b.period==='month'&&q.daysLeft>0?`<p class="mut" style="margin:0;font-size:14px">Puedes gastar ${fm(left/q.daysLeft)} al día durante los ${q.daysLeft} días que quedan.</p>`:''}
  <div class="fl"><span>Gastado por categoría</span></div>
  <ul class="cl">${rows.length?rows.map(([id,v])=>{const c=catById(id);return`<li><button data-bc="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/(sp||1)*100)}%</em></span><b>${fm(v)}</b></button></li>`}).join(''):'<li class="mut" style="padding:8px 4px">Aún no hay gastos en este período.</li>'}</ul>
- ${bt.length?`<div class="fl"><span>Movimientos (${bt.length})</span></div><div class="cgrp day bvt">${bt.map(t=>{const c=catById(t.cat),D=pd(t.date);return`<button class="row" data-bt="${esc(t.id)}">${bub(c.icon,c.color,c.name,'sm')}<span class="rt"><b>${esc(c.name)}</b><small>${D.getDate()} ${MES[D.getMonth()].slice(0,3)}${t.note?' · '+esc(t.note):''}${b.wallet==='all'?' · '+esc(walById(t.wallet).name):''}</small></span><span class="amt">${fm(t.amount)}</span></button>`}).join('')}</div>`:''}
  <div class="act"><span class="sp"></span><button type="button" class="btn ghost" data-close>Cerrar</button><button type="button" class="btn" id="bedit">${ico('pencil')}Editar</button></div></div>`,dl=>{
   dl.querySelector('#bedit').onclick=()=>{closeM();openBudget(b0)};
-  dl.querySelectorAll('[data-bt]').forEach(x=>x.onclick=()=>{const t=S.tx.find(y=>y.id===x.dataset.bt);if(t){closeM();setTimeout(()=>openTx(t),60)}});
   dl.querySelectorAll('[data-bc]').forEach(x=>x.onclick=()=>{closeM();ui.catF=x.dataset.bc;ui.q='';$('#q').value='';if(b.wallet!=='all')ui.wallet=b.wallet;ui.mode=b.period==='year'?'year':'month';location.hash='transacciones';render()})})}
 function vWallets(){
  const cnt=id=>S.tx.filter(t=>t.wallet===id).length;
@@ -1009,7 +1007,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261206092157';
+const BUILD='20261206093356';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
