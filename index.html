@@ -623,7 +623,7 @@ function vBudget(){
  const bs=(W==='all'?S.budgets.filter(b=>b.wallet==='all'||!ex.has(b.wallet)):S.budgets.filter(b=>b.wallet===W)).slice().sort((x,y)=>order.indexOf(x.wallet)-order.indexOf(y.wallet));
  if(!bs.length)return emptyBox(W==='all'?'Sin presupuestos':'Sin presupuestos en '+esc(walById(W).name),'Crea un presupuesto mensual o anual para esta billetera y mira cuánto te queda.',`<button class="btn pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button>`);
  const row=(r,kid)=>{const q=budPeriod(r.b.period),ratio=r.sp/r.b.amount,left=r.b.amount-r.sp;
-  return`<button class="brow${kid?' kid':''}" data-act="budview" data-id="${esc(r.b.id)}"><div class="bh">${budIcon(r.b)}<span><b>${esc(budLabel(r.b))}</b>${r.b.name&&r.b.cats.length===1&&r.b.cats[0]!==REST?'':(budSub({...r.b,wallet:'all'})?`<small>${esc(budSub({...r.b,wallet:'all'}))}</small>`:'')}</span><span class="br"><b>${fm(r.b.amount)}</b><small class="${left<0?'exp':''}">${left>=0?'Quedan '+fm(left):'Excedido '+fm(-left)}</small></span></div><div class="track"><i class="${ratio>1?'over':q.isCur&&ratio>q.frac?'warn':''}" style="width:${Math.min(ratio,1)*100}%"></i>${q.isCur?`<u style="left:${q.frac*100}%"></u>`:''}</div></button>`};
+  return`<button class="brow${kid?' kid':''}" data-act="budview" data-id="${esc(r.b.id)}"><div class="bh">${budIcon(r.b)}<span><b>${esc(budLabel(r.b))}</b>${r.b.name&&r.b.cats.length===1&&r.b.cats[0]!==REST?'':(budSub({...r.b,wallet:'all'})?`<small>${esc(budSub({...r.b,wallet:'all'}))}</small>`:'')}</span><span class="br"><b>${fm(r.b.amount)}</b><small class="${left<0?'exp':''}">${left>=0?'Quedan '+fm(left):'Excedido '+fm(-left)}</small></span></div><div class="track"><i class="${ratio>1?'over':q.isCur&&ratio>q.frac?'warn':''}" style="width:${Math.min(ratio,1)*100}%"></i></div></button>`};
  const section=pp=>{const rs=bs.filter(b=>b.period===pp).map(b=>({b,sp:budSpent(b)}));if(!rs.length)return'';const top=budTree(rs),q=budPeriod(pp);
   const lim=top.reduce((x,r)=>x+r.b.amount,0),sp=top.reduce((x,r)=>x+r.sp,0),left=lim-sp,p=Math.min(sp/lim,1),C=Math.PI*80,over=sp>lim;
   const gauge=`<svg viewBox="10 14 180 92" role="img" aria-label="Gastado ${Math.round(sp/lim*100)} por ciento"><path d="M20 102a80 80 0 0 1 160 0" fill="none" stroke="var(--sf2)" stroke-width="6" stroke-linecap="round"/><path d="M20 102a80 80 0 0 1 160 0" fill="none" stroke="${over?'var(--exp)':'var(--pri)'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${p*C} ${C}"/>${p>0&&p<1?`<circle cx="${100-Math.cos(Math.PI*p)*80}" cy="${102-Math.sin(Math.PI*p)*80}" r="5.5" fill="var(--sf)" stroke="${over?'var(--exp)':'var(--pri)'}" stroke-width="2.5"/>`:''}</svg>`;
@@ -990,7 +990,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261206004312';
+const BUILD='20261206004806';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
