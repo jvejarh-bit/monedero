@@ -826,13 +826,14 @@ function openCat(c,preset){
    o.name=name;const cw=dl.querySelector('#cw').value,cg=hasKids?'':dl.querySelector('#cgp').value;if(cw)o.wallet=cw;else delete o.wallet;if(cg){if(catById(cg).type!==o.type)return dl.querySelector('#ferr').textContent='La categoría padre debe ser del mismo tipo (gasto o ingreso).';o.parent=cg}else delete o.parent;const i=S.cats.findIndex(x=>x.id===o.id);i<0?S.cats.push(o):S.cats[i]=o;closeM();commit(true);toast('Categoría guardada')}})}
 
 function openBudget(b){
- const isNew=!b,o=b?{...b,cats:[...b.cats]}:{id:uid(),name:'',cats:[],wallet:ui.wallet||'all',amount:'',period:'month',group:''};
+ let fromSel='now';const isNew=!b,o=b?{...b,cats:[...b.cats]}:{id:uid(),name:'',cats:[],wallet:ui.wallet||'all',amount:'',period:'month',group:''};
  if(o.cats[0]===REST)o.cats=[...budCats(o)];
  const sel=new Set(o.cats);const open=new Set();
  modal(`<form class="mf be" id="f" novalidate>
  <div class="bh beh"><span id="bico"></span><span><h2 id="btitle">${isNew?'Nuevo presupuesto':esc(budLabel(o))}</h2><small class="mut">${isNew?'Define el límite y qué gastos cuenta':'Editar presupuesto'}</small></span><span></span></div>
  <label><span>Billetera</span><select id="bw">${S.wallets.map(w=>`<option value="${esc(w.id)}" ${o.wallet===w.id?'selected':''}>${esc(w.name)}</option>`).join('')}</select></label>
  <div class="fl"><span>Límite</span><div class="bamt"><input id="ba" inputmode="numeric" pattern="[0-9]*" value="${o.amount?esc(String(Math.round(o.amount))):''}" placeholder="0" autofocus><div class="seg" id="bp"><button type="button" data-v="month">Mensual</button><button type="button" data-v="year">Anual</button></div></div></div>
+ <div class="fl"><span>Aplicar desde</span><div class="seg" id="bfrom" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" data-v="now" class="on">Este mes</button><button type="button" data-v="next">Próximo mes</button></div></div>
  <div class="fl"><span>¿Qué gastos cuenta?</span><p class="bsumm" id="bsum"></p><div class="cklist" id="bck"></div></div>
  <label><span>Nombre (opcional)</span><input id="bn" maxlength="40" value="${esc(o.name)}" placeholder="Si lo dejas vacío, usa el nombre de la categoría"></label>
  <p class="err" id="ferr"></p>
@@ -843,6 +844,7 @@ function openBudget(b){
   const allMode=()=>sel.size===0;
   const draw=()=>{
    dl.querySelectorAll('#bp button').forEach(x=>x.classList.toggle('on',x.dataset.v===o.period));
+   {const bb=dl.querySelectorAll('#bfrom button'),yr=o.period==='year';bb[0].textContent=yr?'Este año':'Este mes';bb[1].textContent=yr?'Próximo año':'Próximo mes';bb.forEach(x=>x.classList.toggle('on',x.dataset.v===fromSel))}
    const cs=cats(),gs=groupCats(cs),ids=new Set(cs.map(c=>c.id));[...sel].forEach(id=>{if(!ids.has(id))sel.delete(id)});
    // si todas las subcategorías de un padre están marcadas, se guarda el padre
    gs.forEach(G=>{if(G.p&&G.cs.length&&G.cs.every(c=>sel.has(c.id))){G.cs.forEach(c=>sel.delete(c.id));sel.add(G.p.id)}});
@@ -860,6 +862,7 @@ function openBudget(b){
   };
   draw();
   q('#bw').onchange=()=>{o.wallet=q('#bw').value;sel.clear();open.clear();draw()};
+  q('#bfrom').onclick=e=>{const x=e.target.closest('button');if(x){fromSel=x.dataset.v;draw()}};
   q('#bp').onclick=e=>{const x=e.target.closest('button');if(x){o.period=x.dataset.v;draw()}};
   q('#bn').oninput=()=>draw();
   q('#bck').onclick=e=>{const tg=e.target.closest('[data-tg]');if(tg){const id=tg.dataset.tg;open.has(id)?open.delete(id):open.add(id);draw();return}
@@ -872,9 +875,9 @@ function openBudget(b){
    draw()};
   const del=q('#fdel');if(del)del.onclick=()=>{const old={...b};S.budgets=S.budgets.filter(x=>x.id!==o.id);closeM();commit([]);toast('Presupuesto eliminado',()=>{S.budgets.push(old);commit([])})};
   q('#f').onsubmit=e=>{e.preventDefault();const a=parseAmt(q('#ba').value);if(!(a>0))return q('#ferr').textContent='Escribe un límite mayor que cero.';
-   const nk=budNowKey(o.period);
+   let nk=budNowKey(o.period);if(fromSel==='next')nk=o.period==='year'?String(+nk+1):nextM(nk);
    if(isNew)o.from=nk;
-   else if(b.period!==o.period){delete o.hist;delete o.from}
+   else if(b.period!==o.period){delete o.hist;delete o.from;if(fromSel==='next'){o.hist={'0000':+b.amount};o.hist[nk]=a}}
    else if(+b.amount!==a){const h={...(b.hist||{'0000':+b.amount})};Object.keys(h).forEach(k=>{if(k>nk)delete h[k]});h[nk]=a;o.hist=h}
    Object.assign(o,{amount:a,name:q('#bn').value.trim(),wallet:q('#bw').value,cats:[...sel]});
    const k=S.budgets.findIndex(x=>x.id===o.id);k<0?S.budgets.push(o):S.budgets[k]=o;closeM();commit([]);toast('Presupuesto guardado')}})}
@@ -1006,7 +1009,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261206091629';
+const BUILD='20261206092157';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
