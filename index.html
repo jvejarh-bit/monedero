@@ -73,7 +73,7 @@ svg.lucide{width:20px;height:20px;flex:none}
 .btn.danger{color:var(--exp)}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
 #add{min-height:48px}
-.notop #wsel{display:none}.notop .top{border-bottom:0;background:var(--bg);padding-bottom:4px}
+.notop #wsel{display:none}.csticky{position:sticky;top:var(--toph,0px);z-index:6;box-shadow:0 -8px 0 var(--bg),0 4px 12px -6px rgb(0 0 0/.18)}.notop .top{border-bottom:0;background:var(--bg);padding-bottom:4px}
 #add #aico{display:inline-grid;place-items:center;line-height:0}#add #aico svg{display:block}
 main{min-width:0}
 #view{padding:20px max(3vw,16px) 48px;max-width:1180px;margin:0 auto}
@@ -666,7 +666,7 @@ function vCats(){
  const cnt={};S.tx.forEach(t=>cnt[t.cat]=(cnt[t.cat]||0)+1);
  if(!S.wallets.some(w=>w.id===ui.catWal))ui.catWal=(S.wallets[0]||{}).id||'all';
  const W=ui.catWal,list=S.cats.filter(c=>!c.kind&&c.type==='exp'&&(!c.wallet||c.wallet===W)),gs=groupCats(list),op=catOpenSet();
- const tabs=`<div class="cwal" role="tablist">${S.wallets.map(w=>`<button role="tab" class="${W===w.id?'on':''}" data-act="catwal" data-v="${esc(w.id)}">${esc(w.name)}</button>`).join('')}</div>`;
+ const tabs=`<div class="cwal csticky" role="tablist">${S.wallets.map(w=>`<button role="tab" class="${W===w.id?'on':''}" data-act="catwal" data-v="${esc(w.id)}">${esc(w.name)}</button>`).join('')}</div>`;
  const row=c=>`<button class="crow" data-act="cat" data-id="${esc(c.id)}">${bub(c.icon,c.color,c.name,'sm')}<span class="cn">${esc(c.name)}</span><span class="cc">${cnt[c.id]||0}</span>${ico('chevron-right')}</button>`;
  const grp=G=>{const p=G.p,isOpen=op.has(p.id),tot=(cnt[p.id]||0)+G.cs.reduce((x,c)=>x+(cnt[c.id]||0),0);
   return`<section class="cgrp${isOpen?' open':''}"><div class="cgh3"><button class="cgt" data-act="cattog" data-id="${esc(p.id)}" aria-expanded="${isOpen}">${bub(p.icon,p.color,p.name)}<span><b>${esc(p.name)}</b><small>${G.cs.length} subcategoría${G.cs.length===1?'':'s'} · ${tot.toLocaleString('es-CL')} mov.</small></span>${ico('chevron-down')}</button><button class="cge" data-act="cat" data-id="${esc(p.id)}" aria-label="Editar ${esc(p.name)}" title="Editar">${ico('pencil')}</button></div>
@@ -706,6 +706,7 @@ function render(){
  renderTop();const v=$('#view');
  const V={transacciones:vTx,informe:vReport,presupuesto:vBudget,billeteras:vWallets,categorias:vCats,ajustes:vSettings}[ui.route]||vTx;
  draws=[];v.innerHTML=V();
+ {const tp=document.querySelector('.top');if(tp)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px')}
  if(ro){ro.disconnect();ro=null}
  if(draws.length){const f=$('#bars');if(f){ro=new ResizeObserver(()=>draws.forEach(d=>d()));ro.observe(f.parentNode)}}
  if(ui.route==='ajustes'){setSync(syncState);const w=document.getElementById('whoami');if(w&&fbUser)w.textContent='Conectado como '+(fbUser.email||'tu cuenta')+'.'}
@@ -989,7 +990,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261206003455';
+const BUILD='20261206003828';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
