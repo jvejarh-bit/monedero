@@ -265,7 +265,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .cgrp.day{margin-bottom:6px}.cgrp.day .row{min-height:60px;padding:8px 16px;gap:12px}.cgrp.day .row:hover{background:var(--sf2)}.cgrp.day .row+.row{border-top:1px solid var(--line)}.cgrp.day .rt b{font-size:15px}
 .cgrp.pad{padding:18px}.rep h2{margin:0 0 6px}.rep .cl button{min-height:52px;padding:6px 4px}
 .pbar{display:block;height:4px;border-radius:99px;background:var(--sf2);margin-top:5px;overflow:hidden;max-width:180px}.pbar i{display:block;height:100%;border-radius:99px}
-.cl span em{margin-left:6px}
+.cl span em{margin-left:6px}.cl .wtag{display:block;color:var(--mut);font-size:12px;font-weight:500;line-height:1.3;margin-top:1px}
 .card{border-radius:18px}.bsum,.bgroup{border-radius:18px}.bgroup{box-shadow:var(--sh)}
 .brow{padding:10px 16px 12px;gap:7px}.brow .bh{gap:12px}.brow .bh b{font-size:16px;line-height:1.25}.brow .bh small{font-size:13px;line-height:1.3}.brow .bh .bub{width:40px;height:40px}.brow .bh .bub svg{width:20px;height:20px}.brow .br{text-align:right}.brow .br b{font-size:16px;font-variant-numeric:tabular-nums}
 .brow .track{height:6px;margin-left:52px}.brow .track>u{top:-3px;bottom:-3px}.brow.kid{padding-left:30px}.brow.kid::before{left:20px}
@@ -576,10 +576,10 @@ function vReport(){
   for(let m=a;m<=b;){bucket.push({k:m,l:cap(MES[+m.slice(5)-1].slice(0,3))+(ui.mode==='all'?" '"+m.slice(2,4):''),inc:0,exp:0});const d=pd(m+'-01');d.setMonth(d.getMonth()+1);m=ds(d).slice(0,7);if(bucket.length>120)break}}
  const bi={};bucket.forEach(b=>bi[b.k]=b);
  list.forEach(t=>{const b=bi[ui.mode==='month'||ui.mode==='week'?t.date:t.date.slice(0,7)];if(b)sgn(t)>0?b.inc+=t.amount:b.exp+=t.amount});
- const byCat=type=>{const m={};list.forEach(t=>{const c=catById(t.cat);if(c.type!==type)return;const k=ui.repPar&&c.parent?c.parent:c.id;m[k]=(m[k]||0)+t.amount});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+ const cw={};const byCat=type=>{const m={};list.forEach(t=>{const c=catById(t.cat);if(c.type!==type)return;const k=ui.repPar&&c.parent?c.parent:c.id;m[k]=(m[k]||0)+t.amount;(cw[k]=cw[k]||new Set).add(t.wallet)});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
  const donut=(title,type,total)=>{const rows=byCat(type);if(!rows.length)return`<section class="cgrp pad rep"><h2>${title}</h2><p class="mut">Sin ${type==='exp'?'gastos':'ingresos'} en este período.</p></section>`;
   let off=0;const C=2*Math.PI*48;const arcs=rows.map(([id,v])=>{const c=catById(id),len=v/total*C,a=`<circle cx="60" cy="60" r="48" fill="none" stroke="${col(c.color)}" stroke-width="18" stroke-dasharray="${Math.max(len-1.2,.1)} ${C}" stroke-dashoffset="${-off}"><title>${esc(c.name)}: ${fm(v)}</title></circle>`;off+=len;return a}).join('');
-  return`<section class="cgrp pad rep"><h2>${title}</h2><div class="donut"><div class="dw"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--sf2)" stroke-width="18"/>${arcs}</svg><div class="c"><small>Total</small><b class="${type}">${fm(total)}</b></div></div><ul class="cl">${rows.map(([id,v])=>{const c=catById(id);return`<li><button data-act="repcat" data-id="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/total*100)}%</em><i class="pbar"><i style="width:${Math.abs(v)/Math.max(...rows.map(r=>Math.abs(r[1])))*100}%;background:${col(c.color)}"></i></i></span><b>${fm(v)}</b></button></li>`}).join('')}</ul></div></section>`};
+  return`<section class="cgrp pad rep"><h2>${title}</h2><div class="donut"><div class="dw"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--sf2)" stroke-width="18"/>${arcs}</svg><div class="c"><small>Total</small><b class="${type}">${fm(total)}</b></div></div><ul class="cl">${rows.map(([id,v])=>{const c=catById(id);return`<li><button data-act="repcat" data-id="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/total*100)}%</em>${ui.wallet==='all'&&cw[id]?`<small class="wtag">${esc([...cw[id]].map(w=>walById(w).name).join(' · '))}</small>`:''}<i class="pbar"><i style="width:${Math.abs(v)/Math.max(...rows.map(r=>Math.abs(r[1])))*100}%;background:${col(c.color)}"></i></i></span><b>${fm(v)}</b></button></li>`}).join('')}</ul></div></section>`};
  draws=[];
  return sampleBanner()+`
  ${kpiRow(exp,st.prev,list.length)}
@@ -985,7 +985,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261205205601';
+const BUILD='20261205210002';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
