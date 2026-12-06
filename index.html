@@ -64,6 +64,8 @@ svg.lucide{width:20px;height:20px;flex:none}
 .per #plab{display:block;font-weight:700;padding:0 8px;white-space:nowrap}
 .per select{border:0;background:var(--sf2);border-radius:9px;height:38px;padding:0 6px;font-size:14px;margin-left:2px}
 .srch{flex:1 1 180px;display:flex;align-items:center;gap:8px;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px;color:var(--mut)}
+.qx{flex:none;display:grid;place-items:center;width:28px;height:28px;margin-right:-4px;border:0;border-radius:50%;background:var(--sf2);color:var(--mut);padding:0;cursor:pointer}.qx[hidden]{display:none}.qx svg{width:16px;height:16px}
+.srch input::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
 .srch input{border:0;background:none;outline:0;width:100%;font-size:16px;color:var(--ink);height:44px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--sf);font-weight:700;white-space:nowrap}
 .btn:hover{background:var(--sf2)}
@@ -111,7 +113,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
         <button id="pnext" aria-label="Período siguiente"></button>
         <select id="pmode" aria-label="Tipo de período"><option value="week">Semana</option><option value="month">Mes</option><option value="year">Año</option><option value="all">Todo</option></select>
       </div>
-      <label class="srch" id="srch"><span id="sico"></span><input id="q" type="search" placeholder="Buscar nota, categoría o persona" autocomplete="off"></label>
+      <label class="srch" id="srch"><span id="sico"></span><input id="q" type="search" placeholder="Buscar nota, categoría o persona" autocomplete="off"><button type="button" id="qx" class="qx" aria-label="Borrar búsqueda" hidden></button></label>
       <button class="btn pri" id="add"><span id="aico"></span><span>Agregar</span></button>
     </header>
     <section id="view" aria-live="polite"></section>
@@ -660,7 +662,7 @@ function openBudgetView(b0){
  <ul class="cl">${rows.length?rows.map(([id,v])=>{const c=catById(id);return`<li><button data-bc="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/(sp||1)*100)}%</em></span><b>${fm(v)}</b></button></li>`}).join(''):'<li class="mut" style="padding:8px 4px">Aún no hay gastos en este período.</li>'}</ul>
  <div class="act"><span class="sp"></span><button type="button" class="btn ghost" data-close>Cerrar</button><button type="button" class="btn" id="bedit">${ico('pencil')}Editar</button></div></div>`,dl=>{
   dl.querySelector('#bedit').onclick=()=>{closeM();openBudget(b0)};
-  dl.querySelectorAll('[data-bc]').forEach(x=>x.onclick=()=>{closeM();ui.catF=x.dataset.bc;ui.q='';$('#q').value='';if(b.wallet!=='all')ui.wallet=b.wallet;ui.mode=b.period==='year'?'year':'month';location.hash='transacciones';render()})})}
+  dl.querySelectorAll('[data-bc]').forEach(x=>x.onclick=()=>{closeM();ui.catF=x.dataset.bc;ui.q='';$('#q').value='';$('#qx').hidden=true;if(b.wallet!=='all')ui.wallet=b.wallet;ui.mode=b.period==='year'?'year':'month';location.hash='transacciones';render()})})}
 function vWallets(){
  const cnt=id=>S.tx.filter(t=>t.wallet===id).length;
  const cm=curMonth(),mr=[cm+'-01',ds(new Date(+cm.slice(0,4),+cm.slice(5,7),0))],mname=cap(MES[+cm.slice(5,7)-1]);
@@ -960,7 +962,7 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   case'add':openTx();break;
   case'group':ui.group=b.dataset.v;try{localStorage.setItem('monedero.group',ui.group)}catch(_){}render();break;
   case'clearcat':ui.catF=null;render();break;
-  case'repcat':ui.catF=id;ui.q='';$('#q').value='';location.hash='transacciones';break;
+  case'repcat':ui.catF=id;ui.q='';$('#q').value='';$('#qx').hidden=true;location.hash='transacciones';break;
   case'newwallet':openWallet();break;
   case'wallet':openWallet(S.wallets.find(w=>w.id===id));break;
   case'transfer':openTransfer();break;
@@ -1000,7 +1002,9 @@ $('#wpick').onchange=e=>{ui.wallet=e.target.value;try{localStorage.setItem('mone
 $('#pprev').onclick=()=>shift(-1);$('#pnext').onclick=()=>shift(1);
 $('#plab').onclick=()=>{ui.anchor=curAnchor();render()};
 $('#pmode').onchange=e=>{ui.mode=e.target.value;render()};
-let qT;$('#q').oninput=e=>{clearTimeout(qT);qT=setTimeout(()=>{ui.q=e.target.value;render()},160)};
+let qT;const qxSync=()=>{$('#qx').hidden=!$('#q').value};$('#qx').innerHTML=ico('x');
+$('#q').oninput=e=>{qxSync();clearTimeout(qT);qT=setTimeout(()=>{ui.q=e.target.value;render()},160)};
+$('#qx').onclick=e=>{e.preventDefault();clearTimeout(qT);$('#q').value='';ui.q='';qxSync();render();$('#q').focus()};
 $('#add').onclick=()=>openTx();
 $('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeM()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeM();
@@ -1009,7 +1013,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261206093659';
+const BUILD='20261206094334';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
