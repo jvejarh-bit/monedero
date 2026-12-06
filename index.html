@@ -269,7 +269,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .cgrp.day{margin-bottom:6px}.cgrp.day .row{min-height:60px;padding:8px 16px;gap:12px}.cgrp.day .row:hover{background:var(--sf2)}.cgrp.day .row+.row{border-top:1px solid var(--line)}.cgrp.day .rt b{font-size:15px}
 .cgrp.pad{padding:18px}.rep h2{margin:0 0 6px}.rep .cl button{min-height:52px;padding:6px 4px}
 .pbar{display:block;height:4px;border-radius:99px;background:var(--sf2);margin-top:5px;overflow:hidden;max-width:180px}.pbar i{display:block;height:100%;border-radius:99px}
-.cl span em{margin-left:6px}.dlg:has(.bview){height:calc(100dvh - 32px);display:flex;flex-direction:column}.bview{flex:1 0 auto;display:flex!important;flex-direction:column}.bview>.act{margin-top:auto!important;width:auto}
+.cl span em{margin-left:6px}.cl b .pday{display:block;color:var(--mut);font-size:12px;font-weight:500;text-align:right;margin-top:1px}.kpif{margin-top:-6px}.dlg:has(.bview){height:calc(100dvh - 32px);display:flex;flex-direction:column}.bview{flex:1 0 auto;display:flex!important;flex-direction:column}.bview>.act{margin-top:auto!important;width:auto}
 @media(max-width:760px){.dlg:has(.bview){height:92dvh}}
 .bview .bvt{box-shadow:none;margin:0 0 4px}.bview .bvt .row{padding:8px 12px;min-height:54px}.cl .wtag{display:block;color:var(--mut);font-size:12px;font-weight:500;line-height:1.3;margin-top:1px}
 .card{border-radius:18px}.bsum,.bgroup{border-radius:18px}.bgroup{box-shadow:var(--sh)}
@@ -516,6 +516,7 @@ function txs(o={}){const[s,e]=o.range||range(),q=o.noq?'':ui.q.trim().toLowerCas
   .sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts)}
 function rangeAt(n){if(ui.mode==='all')return null;const sv=ui.anchor,a=pd(sv),y=a.getFullYear(),m=a.getMonth();ui.anchor=ds(ui.mode==='month'?new Date(y,m+n,1):ui.mode==='week'?new Date(y,m,a.getDate()+7*n):new Date(y+n,0,1));const r=range();ui.anchor=sv;return r}
 const spentIn=(w,rg)=>txs({noq:true,wallet:w,range:rg}).filter(t=>!t.excl&&!isTr(t)&&sgn(t)<0).reduce((x,t)=>x+t.amount,0);
+function rangeDays(){const rg=range(),t=today();if(ui.mode==='all')return Math.max(1,(pd(t)-pd((S.tx.map(x=>x.date).sort()[0])||t))/864e5+1);if(rg[0]>t)return 0;const end=rg[1]<t?rg[1]:t;return Math.round((pd(end)-pd(rg[0]))/864e5)+1}
 function periodStats(w){const rg=range(),sp=spentIn(w,rg),t=today();const end=rg[1]<t?rg[1]:t;const days=ui.mode==='all'?Math.max(1,(pd(t)-pd((S.tx.map(x=>x.date).sort()[0])||t))/864e5+1):rg[0]>t?0:(pd(end)-pd(rg[0]))/864e5+1;let pr=rangeAt(-1),ongoing=rg[0]<=t&&t<=rg[1];if(pr&&ongoing){const e2=addDays(pr[0],Math.round((pd(t)-pd(rg[0]))/864e5));pr=[pr[0],e2<pr[1]?e2:pr[1]]}const prev=pr?spentIn(w,pr):null;return{sp,avg:days?sp/days:0,prev,ongoing}}
 function kpiRow(sp,prev,n,note){const lbl=({month:'Mes anterior',week:'Semana anterior',year:'Año anterior'})[ui.mode]||'';let right;
  if(ui.mode==='all'||prev==null)right=`<div><small>Transacciones</small><b>${n}</b></div>`;
@@ -565,6 +566,7 @@ function vTx(){
  const list=txs(),st=periodStats(ui.wallet);
  let h=sampleBanner()+kpiRow(st.sp,st.prev,list.length,ui.q||ui.catF?' (sin filtros)':'');
  const cf=ui.catF?catById(ui.catF):null;
+ if(ui.q||ui.catF){const fs=list.reduce((a,t)=>a+(sgn(t)<0?Math.abs(t.amount):0),0),dd=rangeDays();h+=`<section class="card kpi kpif"><div><small>${cf?esc(cf.name):'Filtrado'}</small><b>${fm(fs)}</b></div><div><small>Promedio diario${dd?` · ${dd} día${dd===1?'':'s'}`:''}</small><b>${dd?fm(Math.round(fs/dd)):'—'}</b></div></section>`}
  h+=`<div class="cwal" role="tablist" aria-label="Agrupar"><button class="${ui.group==='date'?'on':''}" data-act="group" data-v="date">Por fecha</button><button class="${ui.group==='cat'?'on':''}" data-act="group" data-v="cat">Por categoría</button></div>${cf?`<div style="margin:-6px 0 10px"><button class="chip" data-act="clearcat">${esc(cf.name)} ${ico('x')}</button></div>`:''}`;
  if(!list.length)return h+emptyBox(ui.q||cf?'Nada coincide con tu búsqueda':'Sin transacciones en este período',ui.q||cf?'Prueba otra palabra o quita el filtro.':'Anota tu primer gasto, o cambia de período con las flechas de arriba.',`<button class="btn pri" data-act="add">${ico('plus')}Agregar gasto</button>`);
  const row=(t,showDate)=>{const c=catById(t.cat),fut=t.date>today(),sub=[showDate?dayName(t.date)+' '+pd(t.date).getDate()+' '+MES[pd(t.date).getMonth()].slice(0,3):'',t.note,t.with?'con '+t.with:'',ui.wallet==='all'?walById(t.wallet).name:''].filter(Boolean).map(esc).join(' · ');
@@ -590,9 +592,9 @@ function vReport(){
  const bi={};bucket.forEach(b=>bi[b.k]=b);
  list.forEach(t=>{const b=bi[ui.mode==='month'||ui.mode==='week'?t.date:t.date.slice(0,7)];if(b)sgn(t)>0?b.inc+=t.amount:b.exp+=t.amount});
  const cw={};const byCat=type=>{const m={};list.forEach(t=>{const c=catById(t.cat);if(c.type!==type)return;const k=ui.repPar&&c.parent?c.parent:c.id;m[k]=(m[k]||0)+t.amount;(cw[k]=cw[k]||new Set).add(t.wallet)});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
- const donut=(title,type,total)=>{const rows=byCat(type);if(!rows.length)return`<section class="cgrp pad rep"><h2>${title}</h2><p class="mut">Sin ${type==='exp'?'gastos':'ingresos'} en este período.</p></section>`;
+ const dd=rangeDays();const donut=(title,type,total)=>{const rows=byCat(type);if(!rows.length)return`<section class="cgrp pad rep"><h2>${title}</h2><p class="mut">Sin ${type==='exp'?'gastos':'ingresos'} en este período.</p></section>`;
   let off=0;const C=2*Math.PI*48;const arcs=rows.map(([id,v])=>{const c=catById(id),len=v/total*C,a=`<circle cx="60" cy="60" r="48" fill="none" stroke="${col(c.color)}" stroke-width="18" stroke-dasharray="${Math.max(len-1.2,.1)} ${C}" stroke-dashoffset="${-off}"><title>${esc(c.name)}: ${fm(v)}</title></circle>`;off+=len;return a}).join('');
-  return`<section class="cgrp pad rep"><h2>${title}</h2><div class="donut"><div class="dw"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--sf2)" stroke-width="18"/>${arcs}</svg><div class="c"><small>Total</small><b class="${type}">${fm(total)}</b></div></div><ul class="cl">${rows.map(([id,v])=>{const c=catById(id);return`<li><button data-act="repcat" data-id="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/total*100)}%</em>${ui.wallet==='all'&&cw[id]?`<small class="wtag">${esc([...cw[id]].map(w=>walById(w).name).join(' · '))}</small>`:''}<i class="pbar"><i style="width:${Math.abs(v)/Math.max(...rows.map(r=>Math.abs(r[1])))*100}%;background:${col(c.color)}"></i></i></span><b>${fm(v)}</b></button></li>`}).join('')}</ul></div></section>`};
+  return`<section class="cgrp pad rep"><h2>${title}</h2><div class="donut"><div class="dw"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--sf2)" stroke-width="18"/>${arcs}</svg><div class="c"><small>Total</small><b class="${type}">${fm(total)}</b></div></div><ul class="cl">${rows.map(([id,v])=>{const c=catById(id);return`<li><button data-act="repcat" data-id="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/total*100)}%</em>${ui.wallet==='all'&&cw[id]?`<small class="wtag">${esc([...cw[id]].map(w=>walById(w).name).join(' · '))}</small>`:''}<i class="pbar"><i style="width:${Math.abs(v)/Math.max(...rows.map(r=>Math.abs(r[1])))*100}%;background:${col(c.color)}"></i></i></span><b>${fm(v)}${dd?`<small class="pday">${fm(Math.round(Math.abs(v)/dd))}/día</small>`:''}</b></button></li>`}).join('')}</ul></div></section>`};
  draws=[];
  return sampleBanner()+`
  ${kpiRow(exp,st.prev,list.length)}
@@ -1015,7 +1017,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261206094809';
+const BUILD='20261206191500';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
