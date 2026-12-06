@@ -300,7 +300,13 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 #toast:not(.show){opacity:0;visibility:hidden;pointer-events:none}
 #toast.show{transform:translate(-50%,0)}
 #toast button{background:none;border:0;color:var(--bg);font-weight:800;text-decoration:underline;min-height:36px}
+.mobonly{display:none}
 @media(max-width:760px){
+ .mobonly{display:revert}
+ #nav a.nm{display:none}
+ #nav a.subon{background:var(--pris);color:var(--pri)}
+ .backset.mobonly{display:inline-flex;align-items:center;gap:2px;color:var(--pri);font-weight:600;font-size:16px;text-decoration:none;margin:0 0 10px -4px;min-height:36px}.backset svg{width:22px;height:22px}
+ .orgset.mobonly{display:block}.orgset .wrow{text-decoration:none;color:inherit}
  .app{grid-template-columns:1fr}
  .side{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;flex-direction:row;padding:2px 4px max(2px,calc(env(safe-area-inset-bottom) - 12px));border-right:0;border-top:1px solid var(--line)}
  .brand,.sync{display:none}
@@ -528,7 +534,7 @@ const people=()=>[...new Set(S.tx.map(t=>t.with).filter(Boolean))].sort();
 /* ---------- barra superior ---------- */
 const NAV=[['transacciones','Transacciones','list'],['informe','Informe','chart-column'],['presupuesto','Presupuesto','target'],['billeteras','Billeteras','wallet'],['categorias','Categorías','tags'],['ajustes','Ajustes','settings']];
 function renderTop(){
- setTimeout(()=>typeof reqBadge==='function'&&reqBadge(),0);$('#nav').innerHTML=NAV.map(([k,l,i])=>`<a href="#${k}" class="${ui.route===k?'on':''}" aria-label="${l}" title="${l}"${ui.route===k?' aria-current="page"':''}>${ico(i)}<span>${l}</span></a>`).join('');
+ setTimeout(()=>typeof reqBadge==='function'&&reqBadge(),0);const subA=['billeteras','categorias'].includes(ui.route);$('#nav').innerHTML=NAV.map(([k,l,i])=>`<a href="#${k}" class="${ui.route===k?'on':''}${k==='billeteras'||k==='categorias'?' nm':''}${k==='ajustes'&&subA?' subon':''}" aria-label="${l}" title="${l}"${ui.route===k?' aria-current="page"':''}>${ico(i)}<span>${l}</span></a>`).join('');
  if(ui.wallet!=='all'&&S.wallets.length&&!S.wallets.some(w=>w.id===ui.wallet))ui.wallet='all';
  const w=ui.wallet==='all'?null:walById(ui.wallet);
  $('#wbub').innerHTML=w?bub(w.icon,w.color,w.name,'sm'):bub('wallet','#18924d','T','sm');
@@ -696,7 +702,8 @@ function cutHtml(){const t=today(),m=t.slice(0,7),c=cutInfo(),cm=cutsMap();
  <div class="row2" style="margin-top:12px">${c?'':`<button class="btn sm pri" data-act="cut-on">Cerrar el mes desde hoy</button>`}</div>
  <div class="fl" style="margin-top:14px"><span>Programar un cierre</span></div><div class="row2"><div class="mf" style="padding:0;flex:1 1 170px"><input type="date" id="cutDate" min="${esc(addDays(t,1))}"></div><button class="btn sm" data-act="cut-set">Programar</button></div></div>`}
 function vSettings(){
- return`<div class="set">${cutHtml()}<div class="card pad"><h2>Versión de la app</h2><p style="margin:0" class="mut">Versión ${esc(BUILD.slice(6,8)+'/'+BUILD.slice(4,6)+' '+BUILD.slice(8,10)+':'+BUILD.slice(10,12))}</p><div class="row2" style="margin-top:10px"><button class="btn sm" data-act="upd">Buscar actualización</button></div></div>${typeof shareHtml==='function'?shareHtml():''}
+ const orgRow=(k,i,c,t,sub)=>`<a class="wrow" href="#${k}">${bub(i,c,t)}<span class="wn"><b>${t}</b><small>${sub}</small></span><span></span>${ico('chevron-right')}</a>`;
+ return`<div class="set"><section class="cgrp mobonly orgset">${orgRow('billeteras','wallet','#18924d','Billeteras',S.wallets.length+' billetera'+(S.wallets.length===1?'':'s'))}${orgRow('categorias','tags','#f97316','Categorías',(n=>n+(n===1?' categoría padre':' categorías padre'))(S.cats.filter(c=>!c.parent).length))}</section>${cutHtml()}<div class="card pad"><h2>Versión de la app</h2><p style="margin:0" class="mut">Versión ${esc(BUILD.slice(6,8)+'/'+BUILD.slice(4,6)+' '+BUILD.slice(8,10)+':'+BUILD.slice(10,12))}</p><div class="row2" style="margin-top:10px"><button class="btn sm" data-act="upd">Buscar actualización</button></div></div>${typeof shareHtml==='function'?shareHtml():''}
  <div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p class="mut" style="font-size:14px;margin:6px 0 0">Tus datos se guardan en tu cuenta (Firebase de Google) y no quedan en el teléfono: entra con la misma cuenta desde cualquier dispositivo. Solo tú puedes leerlos.</p><p style="margin:10px 0 0"><span class="mut" id="whoami"></span> <button class="btn sm" data-act="logout">Cerrar sesión</button></p></div>
  <div class="card pad"><h2>Empezar de nuevo</h2><div class="row2"><button class="btn sm" data-act="sample">Cargar datos de ejemplo</button><button class="btn sm danger" data-act="wipe">Borrar todos mis datos</button></div></div></div>`}
 
@@ -705,7 +712,7 @@ function render(){
  {const c=cutInfo();if(c&&!ui.cutSeen){ui.cutSeen=c.from;if(ui.anchor.slice(0,7)===today().slice(0,7))ui.anchor=c.next}if(!c)ui.cutSeen=null}
  renderTop();const v=$('#view');
  const V={transacciones:vTx,informe:vReport,presupuesto:vBudget,billeteras:vWallets,categorias:vCats,ajustes:vSettings}[ui.route]||vTx;
- draws=[];v.innerHTML=V();
+ draws=[];v.innerHTML=(['billeteras','categorias'].includes(ui.route)?`<a class="backset mobonly" href="#ajustes">${ico('chevron-left')}Ajustes</a>`:'')+V();
  {const tp=document.querySelector('.top');if(tp)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px')}
  if(ro){ro.disconnect();ro=null}
  if(draws.length){const f=$('#bars');if(f){ro=new ResizeObserver(()=>draws.forEach(d=>d()));ro.observe(f.parentNode)}}
@@ -990,7 +997,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261206004806';
+const BUILD='20261206084524';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
