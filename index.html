@@ -221,7 +221,8 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .mf{display:grid;gap:14px;padding:22px}
 .mf h2{font-size:22px;margin:0}
 .mf label,.fl{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--mut)}
-.mf input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;line-height:46px}
+.mf .dstep{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:stretch}.dstep input{text-align:center}.dstep button{display:grid;place-items:center;border:1px solid var(--line);background:var(--sf2);color:var(--ink);border-radius:12px;padding:0;cursor:pointer}.dstep button:active{background:var(--line)}.dstep button svg{width:22px;height:22px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;line-height:46px}
 .mf input:not([type=checkbox]),.mf select{width:100%;min-width:0;max-width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--sf2);padding:0 12px;font-size:16px;color:var(--ink);font-weight:500}
 .mf .big input{height:62px;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
 .mf .chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:500;min-height:44px}
@@ -752,7 +753,7 @@ function openTx(t,preset){
  <label><span>Billetera</span><select id="fw">${walletOpts(d.wallet)}</select></label>
  <label class="big"><span>Monto</span><input id="fa" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="0" value="${esc(amtStr)}" autofocus></label>
  <div class="fl"><span>Categoría</span><div class="ptabs" id="fpt"></div><div class="cgrid" id="fc"></div></div>
- <label><span>Fecha</span><input type="date" id="fd" value="${esc(d.date)}"></label>${isNew?'<p class="cutn" id="fcut" hidden></p>':''}
+ <div class="fl"><span>Fecha</span><div class="dstep"><button type="button" data-dd="-1" aria-label="Día anterior">${ico('chevron-left')}</button><input type="date" id="fd" value="${esc(d.date)}" aria-label="Fecha"><button type="button" data-dd="1" aria-label="Día siguiente">${ico('chevron-right')}</button></div></div>${isNew?'<p class="cutn" id="fcut" hidden></p>':''}
  <label><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}" placeholder="Ej.: almuerzo con el equipo"></label>
  <p class="err" id="ferr"></p>
  <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
@@ -767,6 +768,7 @@ function openTx(t,preset){
   };
   drawCats();
   const cutEl=dl.querySelector('#fcut'),showCut=()=>{if(!cutEl)return;const fdv=dl.querySelector('#fd').value,tg=cutTarget(fdv),cf=tg&&cutsMap()[fdv.slice(0,7)];cutEl.hidden=!tg;if(tg)cutEl.innerHTML=`Mes cerrado desde el ${esc(longD(cf))}: este gasto se registrará el <b>${esc(longD(tg))}</b> (la fecha real queda en la nota).`};
+  dl.querySelectorAll('[data-dd]').forEach(x=>x.onclick=()=>{const fd=dl.querySelector('#fd');fd.value=addDays(fd.value||today(),+x.dataset.dd);fd.dispatchEvent(new Event('input',{bubbles:true}))});
   showCut();dl.querySelector('#fd').addEventListener('change',showCut);dl.querySelector('#fd').addEventListener('input',showCut);
   dl.querySelector('#fw').onchange=()=>{pg=null;drawCats()};
   dl.querySelector('#fpt').onclick=e=>{const b=e.target.closest('button');if(b){pg=b.dataset.g;drawCats()}};
@@ -1013,7 +1015,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261206094334';
+const BUILD='20261206094809';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
