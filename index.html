@@ -234,6 +234,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .cph{font-weight:700;letter-spacing:.01em}.cph .bub,.cpr .bub{width:40px;height:40px;flex:none}
 .cpr{cursor:pointer;border-top:1px solid var(--line);position:relative}.cpg>.cpr:first-child{border-top:0}.cpr>span{flex:1}.cpr:active{background:var(--sf2)}.cpr.on{background:var(--pris)}.cpr>svg{color:var(--pri);width:20px;height:20px}
 .cpr.kid{padding-left:44px}.cpr.kid::before{content:'';position:absolute;left:24px;top:0;bottom:0;border-left:1.5px solid var(--line)}.cpr.kid::after{content:'';position:absolute;left:24px;top:50%;width:12px;border-top:1.5px solid var(--line)}
+.csug{display:flex;align-items:center;gap:6px;color:var(--pri);font-size:13px;font-weight:600}.csug[hidden]{display:none}.csug svg{width:15px;height:15px}
 .dstep{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:stretch}.dstep input{text-align:center}.dstep button{display:grid;place-items:center;border:1px solid var(--line);background:var(--sf2);color:var(--ink);border-radius:12px;padding:0;cursor:pointer}.dstep button:active{background:var(--line)}.dstep button svg{width:22px;height:22px}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;line-height:46px}
 .mf input:not([type=checkbox]),.mf select{width:100%;min-width:0;max-width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--sf2);padding:0 12px;font-size:16px;color:var(--ink);font-weight:500}
@@ -784,7 +785,7 @@ function openTx(t,preset){
  modal(`<form class="mf txf" id="f" novalidate>
  <label><span>Billetera</span><select id="fw">${walletOpts(d.wallet)}</select></label>
  <label class="big"><span>Monto</span><input id="fa" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="0" value="${esc(amtStr)}" autofocus></label>
- <div class="fl"><span>Categoría</span><button type="button" class="csel" id="fcs"></button></div>
+ <div class="fl"><span>Categoría</span><button type="button" class="csel" id="fcs"></button><small class="csug" id="fsug" hidden>${ico('sparkles')}Sugerida por un gasto anterior del mismo monto</small></div>
  <div class="fl"><span>Fecha</span><div class="dstep"><button type="button" data-dd="-1" aria-label="Día anterior">${ico('chevron-left')}</button><input type="date" id="fd" value="${esc(d.date)}" aria-label="Fecha"><button type="button" data-dd="1" aria-label="Día siguiente">${ico('chevron-right')}</button></div></div>${isNew?'<p class="cutn" id="fcut" hidden></p>':''}
  <label><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}" placeholder="Ej.: almuerzo con el equipo"></label>
  <p class="err" id="ferr"></p>
@@ -794,6 +795,14 @@ function openTx(t,preset){
    if(d.cat){const c=catById(d.cat),pp=c.parent?catById(c.parent):null;el.className='csel set';el.innerHTML=`${bub(c.icon,c.color,c.name)}<span><b>${esc(c.name)}</b>${pp?`<small>${esc(pp.name)}</small>`:''}</span>${ico('chevron-right')}`}
    else{el.className='csel';el.innerHTML=`<i class="cdot"></i><span>Seleccione categoría</span>${ico('chevron-right')}`}};
   drawCats();
+  let autoCat=false;const sugEl=dl.querySelector('#fsug');
+  const suggest=()=>{if(!isNew)return;const a=parseAmt(dl.querySelector('#fa').value),w=dl.querySelector('#fw').value;
+   if(d.cat&&!autoCat)return;
+   let best=null;if(a>0){const ok=new Set(avail().map(c=>c.id)),cnt={},last={};S.tx.forEach(x=>{if(x.amount===a&&x.wallet===w&&ok.has(x.cat)&&!x.tid){cnt[x.cat]=(cnt[x.cat]||0)+1;if(!last[x.cat]||x.date>last[x.cat])last[x.cat]=x.date}});
+    for(const k in cnt)if(!best||cnt[k]>cnt[best]||(cnt[k]===cnt[best]&&last[k]>last[best]))best=k}
+   if(best){d.cat=best;autoCat=true}else if(autoCat){d.cat=null;autoCat=false}
+   sugEl.hidden=!autoCat;drawCats()};
+  let sugT;dl.querySelector('#fa').addEventListener('input',()=>{clearTimeout(sugT);sugT=setTimeout(suggest,300)});
   const openPick=()=>{const cs=avail(),gs=groupCats(cs),use={};S.tx.forEach(x=>use[x.cat]=(use[x.cat]||0)+1);
    const row=(c,kid)=>`<button type="button" class="cpr${kid?' kid':''}${c.id===d.cat?' on':''}" data-id="${esc(c.id)}">${bub(c.icon,c.color,c.name,kid?'':'')}<span>${esc(c.name)}</span>${c.id===d.cat?ico('check'):''}</button>`;
    const html=gs.map(G=>{const kids=G.cs.slice().sort((x,y)=>(use[y.id]||0)-(use[x.id]||0));
@@ -803,14 +812,14 @@ function openTx(t,preset){
    document.body.appendChild(pk);requestAnimationFrame(()=>pk.classList.add('in'));
    const close=()=>{pk.classList.remove('in');setTimeout(()=>pk.remove(),200)};
    pk.querySelector('.cpb').onclick=close;
-   pk.querySelector('.cpl').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;d.cat=b.dataset.id;drawCats();close();
+   pk.querySelector('.cpl').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;d.cat=b.dataset.id;autoCat=false;sugEl.hidden=true;drawCats();close();
     const act=dl.querySelector('.act');setTimeout(()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();act&&act.scrollIntoView({behavior:'smooth',block:'end'})},220)};
    const on=pk.querySelector('.cpr.on');if(on)setTimeout(()=>on.scrollIntoView({block:'center'}),30)};
   dl.querySelector('#fcs').onclick=()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();openPick()};
   const cutEl=dl.querySelector('#fcut'),showCut=()=>{if(!cutEl)return;const fdv=dl.querySelector('#fd').value,tg=cutTarget(fdv),cf=tg&&cutsMap()[fdv.slice(0,7)];cutEl.hidden=!tg;if(tg)cutEl.innerHTML=`Mes cerrado desde el ${esc(longD(cf))}: este gasto se registrará el <b>${esc(longD(tg))}</b> (la fecha real queda en la nota).`};
   dl.querySelectorAll('[data-dd]').forEach(x=>x.onclick=()=>{const fd=dl.querySelector('#fd');fd.value=addDays(fd.value||today(),+x.dataset.dd);fd.dispatchEvent(new Event('input',{bubbles:true}))});
   showCut();dl.querySelector('#fd').addEventListener('change',showCut);dl.querySelector('#fd').addEventListener('input',showCut);
-  dl.querySelector('#fw').onchange=()=>drawCats();
+  dl.querySelector('#fw').onchange=()=>{drawCats();if(!d.cat)autoCat=false;suggest()};
   const del=dl.querySelector('#fdel');if(del)del.onclick=()=>{const old=S.tx.find(x=>x.id===d.id);S.tx=S.tx.filter(x=>x.id!==d.id);closeM();commit([old.date]);toast('Gasto eliminado',()=>{S.tx.push(old);commit([old.date])})};
   dl.querySelector('#f').onsubmit=e=>{e.preventDefault();const err=dl.querySelector('#ferr');
    const amount=parseAmt(dl.querySelector('#fa').value),date=dl.querySelector('#fd').value,w=dl.querySelector('#fw').value,who=d.with||'';
@@ -1053,7 +1062,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261207135031';
+const BUILD='20261207135709';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
