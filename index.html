@@ -282,7 +282,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .cgrp.day{margin-bottom:6px}.cgrp.day .row{min-height:60px;padding:8px 16px;gap:12px}.cgrp.day .row:hover{background:var(--sf2)}.cgrp.day .row+.row{border-top:1px solid var(--line)}.cgrp.day .rt b{font-size:15px}
 .cgrp.pad{padding:18px}.rep h2{margin:0 0 6px}.rep .cl button{min-height:52px;padding:6px 4px}
 .pbar{display:block;height:4px;border-radius:99px;background:var(--sf2);margin-top:5px;overflow:hidden;max-width:180px}.pbar i{display:block;height:100%;border-radius:99px}
-.cl span em{margin-left:6px}.cl b .pday{display:block;color:var(--mut);font-size:12px;font-weight:500;text-align:right;margin-top:1px}.kpif{margin-top:-6px}.dlg:has(.bview){height:calc(100dvh - 32px);display:flex;flex-direction:column}.bview{flex:1 0 auto;display:flex!important;flex-direction:column}.bview>.act{margin-top:auto!important;width:auto}
+.cl span em{margin-left:6px}.cl b .pday{display:block;color:var(--mut);font-size:12px;font-weight:500;text-align:right;margin-top:1px}.kpif{margin-top:-6px}.kpi .good{color:var(--pri)}.dlg:has(.bview){height:calc(100dvh - 32px);display:flex;flex-direction:column}.bview{flex:1 0 auto;display:flex!important;flex-direction:column}.bview>.act{margin-top:auto!important;width:auto}
 @media(max-width:760px){.dlg:has(.bview){height:92dvh}}
 .bview .bvt{box-shadow:none;margin:0 0 4px}.bview .bvt .row{padding:8px 12px;min-height:54px}.cl .wtag{display:block;color:var(--mut);font-size:12px;font-weight:500;line-height:1.3;margin-top:1px}
 .card{border-radius:18px}.bsum,.bgroup{border-radius:18px}.bgroup{box-shadow:var(--sh)}
@@ -533,8 +533,9 @@ function rangeDays(){const rg=range(),t=today();if(ui.mode==='all')return Math.m
 function periodStats(w){const rg=range(),sp=spentIn(w,rg),t=today();const end=rg[1]<t?rg[1]:t;const days=ui.mode==='all'?Math.max(1,(pd(t)-pd((S.tx.map(x=>x.date).sort()[0])||t))/864e5+1):rg[0]>t?0:(pd(end)-pd(rg[0]))/864e5+1;let pr=rangeAt(-1),ongoing=rg[0]<=t&&t<=rg[1];if(pr&&ongoing){const e2=addDays(pr[0],Math.round((pd(t)-pd(rg[0]))/864e5));pr=[pr[0],e2<pr[1]?e2:pr[1]]}const prev=pr?spentIn(w,pr):null;return{sp,avg:days?sp/days:0,prev,ongoing}}
 function kpiRow(sp,prev,n,note){const lbl=({month:'Mes anterior',week:'Semana anterior',year:'Año anterior'})[ui.mode]||'';let right;
  if(ui.mode==='all'||prev==null)right=`<div><small>Transacciones</small><b>${n}</b></div>`;
- else{const d=prev?(sp-prev)/prev*100:0;right=`<div title="${esc(prevLabel())}"><small>${lbl}${prev?` <span class="${d>0?'exp':'inc'}">${d>0?'▲':'▼'}${Math.abs(Math.round(d))}%</span>`:''}</small><b>${fm(prev)}</b></div>`}
- return`<div class="card kpi"><div><small>Gastado${note||''}</small><b class="exp">${fm(sp)}</b></div>${right}</div>`}
+ else{const d=prev?(sp-prev)/prev*100:0;right=`<div title="${esc(prevLabel())}"><small>${lbl}${prev?` <span class="${d>0?'exp':'good'}">${d>0?'▲':'▼'}${Math.abs(Math.round(d))}%</span>`:''}</small><b>${fm(prev)}</b></div>`}
+ const good=ui.mode!=='all'&&prev!=null&&prev>0&&sp<prev;
+ return`<div class="card kpi"><div><small>Gastado${note||''}</small><b class="${good?'good':'exp'}">${fm(sp)}</b></div>${right}</div>`}
 function diffTxt(sp,prev){if(prev==null)return'—';if(!prev)return fm(0);const d=(sp-prev)/prev*100;return`${fm(prev)} <span class="${d>0?'exp':'inc'}" style="font-size:14px;white-space:nowrap">${d>0?'▲':'▼'} ${Math.abs(Math.round(d))}%</span>`}
 const prevLabel=()=>{const l=({month:'Mes anterior',week:'Semana anterior',year:'Año anterior'})[ui.mode]||'';if(!l)return'';const[a0,b0]=range(),t=today();return a0<=t&&t<=b0?l+' a la misma fecha':l};
 const nextM=m=>{const d=new Date(+m.slice(0,4),+m.slice(5,7),1);return ds(d).slice(0,7)};
@@ -1036,7 +1037,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261207092720';
+const BUILD='20261207132105';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
