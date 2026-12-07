@@ -221,7 +221,19 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .mf{display:grid;gap:14px;padding:22px}
 .mf h2{font-size:22px;margin:0}
 .mf label,.fl{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--mut)}
-.mf .dstep{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:stretch}.dstep input{text-align:center}.dstep button{display:grid;place-items:center;border:1px solid var(--line);background:var(--sf2);color:var(--ink);border-radius:12px;padding:0;cursor:pointer}.dstep button:active{background:var(--line)}.dstep button svg{width:22px;height:22px}
+.mf .csel{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px;background:var(--sf2);border:1px solid var(--line);border-radius:12px;color:var(--mut);font:inherit;font-size:17px;font-weight:500;text-align:left;cursor:pointer}
+.csel>span{flex:1;min-width:0}.csel>svg{flex:none;width:20px;height:20px;opacity:.6}.csel .cdot{flex:none;width:40px;height:40px;border-radius:50%;background:var(--line);opacity:.8}
+.csel.set{color:var(--ink)}.csel.set b{display:block;font-size:17px}.csel.set small{display:block;color:var(--mut);font-size:13px;font-weight:500}.csel .bub{width:40px;height:40px;flex:none}
+.cpk{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .2s ease-out}.cpk.in{transform:none}
+.cpt{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;border-bottom:1px solid var(--line);background:var(--sf)}.cpt b{text-align:center;font-size:17px}
+.cpb{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--pri);cursor:pointer}.cpb svg{width:26px;height:26px}
+.cpl{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 14px calc(24px + env(safe-area-inset-bottom))}
+.cpg{background:var(--sf);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:12px;box-shadow:var(--sh)}
+.cph,.cpr{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 16px;border:0;background:none;color:var(--ink);font:inherit;font-size:17px;text-align:left}
+.cph{font-weight:700;letter-spacing:.01em}.cph .bub,.cpr .bub{width:40px;height:40px;flex:none}
+.cpr{cursor:pointer;border-top:1px solid var(--line);position:relative}.cpg>.cpr:first-child{border-top:0}.cpr>span{flex:1}.cpr:active{background:var(--sf2)}.cpr.on{background:var(--pris)}.cpr>svg{color:var(--pri);width:20px;height:20px}
+.cpr.kid{padding-left:44px}.cpr.kid::before{content:'';position:absolute;left:24px;top:0;bottom:0;border-left:1.5px solid var(--line)}.cpr.kid::after{content:'';position:absolute;left:24px;top:50%;width:12px;border-top:1.5px solid var(--line)}
+.dstep{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:stretch}.dstep input{text-align:center}.dstep button{display:grid;place-items:center;border:1px solid var(--line);background:var(--sf2);color:var(--ink);border-radius:12px;padding:0;cursor:pointer}.dstep button:active{background:var(--line)}.dstep button svg{width:22px;height:22px}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;line-height:46px}
 .mf input:not([type=checkbox]),.mf select{width:100%;min-width:0;max-width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--sf2);padding:0 12px;font-size:16px;color:var(--ink);font-weight:500}
 .mf .big input{height:62px;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -754,27 +766,33 @@ function openTx(t,preset){
  modal(`<form class="mf" id="f" novalidate>
  <label><span>Billetera</span><select id="fw">${walletOpts(d.wallet)}</select></label>
  <label class="big"><span>Monto</span><input id="fa" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="0" value="${esc(amtStr)}" autofocus></label>
- <div class="fl"><span>Categoría</span><div class="ptabs" id="fpt"></div><div class="cgrid" id="fc"></div></div>
+ <div class="fl"><span>Categoría</span><button type="button" class="csel" id="fcs"></button></div>
  <div class="fl"><span>Fecha</span><div class="dstep"><button type="button" data-dd="-1" aria-label="Día anterior">${ico('chevron-left')}</button><input type="date" id="fd" value="${esc(d.date)}" aria-label="Fecha"><button type="button" data-dd="1" aria-label="Día siguiente">${ico('chevron-right')}</button></div></div>${isNew?'<p class="cutn" id="fcut" hidden></p>':''}
  <label><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}" placeholder="Ej.: almuerzo con el equipo"></label>
  <p class="err" id="ferr"></p>
  <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
-  const drawCats=()=>{
-   const wsel=dl.querySelector('#fw').value,cs=S.cats.filter(c=>!c.kind&&c.type==='exp'&&(!c.wallet||c.wallet===wsel||c.id===origCat));if(!cs.some(c=>c.id===d.cat))d.cat=null;
-   const gs=groupCats(cs),tile=(c,cl)=>`<button type="button" data-id="${esc(c.id)}" class="${cl||''}${c.id===d.cat?' on':''}">${bub(c.icon,c.color,c.name,cl?'sm':'')}<span>${esc(c.name)}${cl?' (general)':''}</span></button>`;
-   const key=G=>G.p?G.p.id:'_';
-   if(!gs.some(G=>key(G)===pg)){const cur=d.cat&&gs.find(G=>(G.p&&G.p.id===d.cat)||G.cs.some(c=>c.id===d.cat));pg=cur?key(cur):(gs[0]?key(gs[0]):'_')}
-   dl.querySelector('#fpt').innerHTML=gs.length>1?gs.map(G=>`<button type="button" data-g="${esc(key(G))}" class="${key(G)===pg?'on':''}">${G.p?esc(G.p.name):'Otras'}</button>`).join(''):'';
-   const G=gs.find(x=>key(x)===pg)||{cs:[]};const use={};S.tx.forEach(x=>use[x.cat]=(use[x.cat]||0)+1);G.cs=G.cs.slice().sort((x,y)=>(use[y.id]||0)-(use[x.id]||0));
-   dl.querySelector('#fc').innerHTML=(G.cs.length?'':(G.p&&G.pin?tile(G.p,'cgp'):''))+G.cs.map(c=>tile(c)).join('');
-  };
+  const avail=()=>{const wsel=dl.querySelector('#fw').value;return S.cats.filter(c=>!c.kind&&c.type==='exp'&&(!c.wallet||c.wallet===wsel||c.id===origCat))};
+  const drawCats=()=>{const cs=avail();if(!cs.some(c=>c.id===d.cat))d.cat=null;const el=dl.querySelector('#fcs');
+   if(d.cat){const c=catById(d.cat),pp=c.parent?catById(c.parent):null;el.className='csel set';el.innerHTML=`${bub(c.icon,c.color,c.name)}<span><b>${esc(c.name)}</b>${pp?`<small>${esc(pp.name)}</small>`:''}</span>${ico('chevron-right')}`}
+   else{el.className='csel';el.innerHTML=`<i class="cdot"></i><span>Seleccione categoría</span>${ico('chevron-right')}`}};
   drawCats();
+  const openPick=()=>{const cs=avail(),gs=groupCats(cs),use={};S.tx.forEach(x=>use[x.cat]=(use[x.cat]||0)+1);
+   const row=(c,kid)=>`<button type="button" class="cpr${kid?' kid':''}${c.id===d.cat?' on':''}" data-id="${esc(c.id)}">${bub(c.icon,c.color,c.name,kid?'':'')}<span>${esc(c.name)}</span>${c.id===d.cat?ico('check'):''}</button>`;
+   const html=gs.map(G=>{const kids=G.cs.slice().sort((x,y)=>(use[y.id]||0)-(use[x.id]||0));
+    const head=G.p?(kids.length&&!G.pin?`<div class="cph">${bub(G.p.icon,G.p.color,G.p.name)}<span>${esc(G.p.name)}</span></div>`:row(G.p)):'';
+    return`<section class="cpg">${head}${kids.map(c=>row(c,!!G.p)).join('')}</section>`}).join('');
+   const pk=document.createElement('div');pk.className='cpk';pk.innerHTML=`<div class="cpt"><button type="button" class="cpb" aria-label="Volver">${ico('chevron-left')}</button><b>Categoría</b><span></span></div><div class="cpl">${html||'<p class="mut" style="padding:20px">No hay categorías para esta billetera.</p>'}</div>`;
+   document.body.appendChild(pk);requestAnimationFrame(()=>pk.classList.add('in'));
+   const close=()=>{pk.classList.remove('in');setTimeout(()=>pk.remove(),200)};
+   pk.querySelector('.cpb').onclick=close;
+   pk.querySelector('.cpl').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;d.cat=b.dataset.id;drawCats();close();
+    const act=dl.querySelector('.act');setTimeout(()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();act&&act.scrollIntoView({behavior:'smooth',block:'end'})},220)};
+   const on=pk.querySelector('.cpr.on');if(on)setTimeout(()=>on.scrollIntoView({block:'center'}),30)};
+  dl.querySelector('#fcs').onclick=()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();openPick()};
   const cutEl=dl.querySelector('#fcut'),showCut=()=>{if(!cutEl)return;const fdv=dl.querySelector('#fd').value,tg=cutTarget(fdv),cf=tg&&cutsMap()[fdv.slice(0,7)];cutEl.hidden=!tg;if(tg)cutEl.innerHTML=`Mes cerrado desde el ${esc(longD(cf))}: este gasto se registrará el <b>${esc(longD(tg))}</b> (la fecha real queda en la nota).`};
   dl.querySelectorAll('[data-dd]').forEach(x=>x.onclick=()=>{const fd=dl.querySelector('#fd');fd.value=addDays(fd.value||today(),+x.dataset.dd);fd.dispatchEvent(new Event('input',{bubbles:true}))});
   showCut();dl.querySelector('#fd').addEventListener('change',showCut);dl.querySelector('#fd').addEventListener('input',showCut);
-  dl.querySelector('#fw').onchange=()=>{pg=null;drawCats()};
-  dl.querySelector('#fpt').onclick=e=>{const b=e.target.closest('button');if(b){pg=b.dataset.g;drawCats()}};
-  dl.querySelector('#fc').onclick=e=>{const b=e.target.closest('button');if(b){d.cat=b.dataset.id;dl.querySelectorAll('#fc button').forEach(x=>x.classList.toggle('on',x===b));const act=dl.querySelector('.act');setTimeout(()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();dl.scrollTo({top:dl.scrollHeight,behavior:'smooth'});act&&act.scrollIntoView({behavior:'smooth',block:'end'})},60)}};
+  dl.querySelector('#fw').onchange=()=>drawCats();
   const del=dl.querySelector('#fdel');if(del)del.onclick=()=>{const old=S.tx.find(x=>x.id===d.id);S.tx=S.tx.filter(x=>x.id!==d.id);closeM();commit([old.date]);toast('Gasto eliminado',()=>{S.tx.push(old);commit([old.date])})};
   dl.querySelector('#f').onsubmit=e=>{e.preventDefault();const err=dl.querySelector('#ferr');
    const amount=parseAmt(dl.querySelector('#fa').value),date=dl.querySelector('#fd').value,w=dl.querySelector('#fw').value,who=d.with||'';
@@ -1017,7 +1035,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261206191500';
+const BUILD='20261207075837';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
