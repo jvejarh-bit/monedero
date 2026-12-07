@@ -221,7 +221,8 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .mf{display:grid;gap:14px;padding:22px}
 .mf h2{font-size:22px;margin:0}
 .mf label,.fl{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--mut)}
-.mf .csel{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px;background:var(--sf2);border:1px solid var(--line);border-radius:12px;color:var(--mut);font:inherit;font-size:17px;font-weight:500;text-align:left;cursor:pointer}
+.mf .mf.txf{gap:18px;padding-top:4px}
+.csel{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px;background:var(--sf2);border:1px solid var(--line);border-radius:12px;color:var(--mut);font:inherit;font-size:17px;font-weight:500;text-align:left;cursor:pointer}
 .csel>span{flex:1;min-width:0}.csel>svg{flex:none;width:20px;height:20px;opacity:.6}.csel .cdot{flex:none;width:40px;height:40px;border-radius:50%;background:var(--line);opacity:.8}
 .csel.set{color:var(--ink)}.csel.set b{display:block;font-size:17px}.csel.set small{display:block;color:var(--mut);font-size:13px;font-weight:500}.csel .bub{width:40px;height:40px;flex:none}
 .cpk{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .2s ease-out}.cpk.in{transform:none}
@@ -763,7 +764,7 @@ function openTx(t,preset){
  const isNew=!t,d=t?{...t}:{id:uid(),amount:'',cat:null,wallet:ui.wallet!=='all'?ui.wallet:S.wallets[0].id,date:today(),note:'',with:'',excl:false,ts:Date.now(),...preset};
  let tab='exp',pg=null;const origCat=t?t.cat:null;
  const amtStr=d.amount===''?'':String(d.amount).replace('.',',');
- modal(`<form class="mf" id="f" novalidate>
+ modal(`<form class="mf txf" id="f" novalidate>
  <label><span>Billetera</span><select id="fw">${walletOpts(d.wallet)}</select></label>
  <label class="big"><span>Monto</span><input id="fa" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="0" value="${esc(amtStr)}" autofocus></label>
  <div class="fl"><span>Categoría</span><button type="button" class="csel" id="fcs"></button></div>
@@ -1035,7 +1036,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261207075837';
+const BUILD='20261207092122';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
