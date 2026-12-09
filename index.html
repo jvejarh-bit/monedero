@@ -235,11 +235,18 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .cpr{cursor:pointer;border-top:1px solid var(--line);position:relative}.cpg>.cpr:first-child{border-top:0}.cpr>span{flex:1}.cpr:active{background:var(--sf2)}.cpr.on{background:var(--pris)}.cpr>svg{color:var(--pri);width:20px;height:20px}
 .cpr.kid{padding-left:44px}.cpr.kid::before{content:'';position:absolute;left:24px;top:0;bottom:0;border-left:1.5px solid var(--line)}.cpr.kid::after{content:'';position:absolute;left:24px;top:50%;width:12px;border-top:1.5px solid var(--line)}
 .csug{display:flex;align-items:center;gap:6px;color:var(--pri);font-size:13px;font-weight:600}.csug[hidden]{display:none}.csug svg{width:15px;height:15px}
-.kp{display:none;grid-template-columns:repeat(4,1fr);grid-auto-rows:48px;gap:7px;position:sticky;bottom:0;margin:0 -22px calc(-22px - env(safe-area-inset-bottom));padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--sf);border-top:1px solid var(--line);z-index:3;outline:none;user-select:none;-webkit-user-select:none}
+.kp{display:none;grid-template-columns:repeat(4,1fr);grid-auto-rows:44px;gap:6px;position:sticky;bottom:0;margin:0 -22px calc(-22px - env(safe-area-inset-bottom));padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--sf);border-top:1px solid var(--line);z-index:3;outline:none;user-select:none;-webkit-user-select:none}
 .kp button{border:0;border-radius:13px;background:var(--sf2);color:var(--ink);font:inherit;font-size:24px;font-weight:500;cursor:pointer;touch-action:manipulation;display:grid;place-items:center;padding:0}
 .kp button:active{background:var(--line)}.kp .op{color:var(--pri);font-size:26px}.kp .op svg{width:24px;height:24px}
 .kp .ok{grid-row:span 2;background:var(--pri);color:#fff;font-size:17px;font-weight:700;letter-spacing:.03em}.kp .ok:active{filter:brightness(.92);background:var(--pri)}
-.mf.kpo .kp{display:grid}.mf.kpo>.act{display:none}
+.mf.kpo .kp{display:grid}.mf.kpo>.act,.mf.kto>.act{display:none}
+.kt{display:none;position:sticky;bottom:0;margin:0 -22px calc(-22px - env(safe-area-inset-bottom));padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:var(--sf);border-top:1px solid var(--line);z-index:3;user-select:none;-webkit-user-select:none}
+.mf.kto .kt{display:grid;gap:9px}
+.ktr{display:flex;gap:5px;justify-content:center}.ktr button{flex:1 1 0;min-width:0;height:44px;border:0;border-radius:9px;background:var(--sf2);color:var(--ink);font:inherit;font-size:20px;font-weight:500;padding:0;touch-action:manipulation;display:grid;place-items:center;cursor:pointer}
+.ktr button:active{background:var(--line)}.ktr .kfn{flex:1.4 1 0;color:var(--pri);font-size:16px;font-weight:700}.ktr .kfn svg{width:22px;height:22px}.ktr .kfn.on{background:var(--pris)}
+.ktb .kfn{flex:1.2 1 0}.ktb .ksp{flex:4 1 0;font-size:15px;color:var(--mut)}.ktb .ok{flex:2 1 0;background:var(--pri);color:#fff;font-size:15px;font-weight:700;letter-spacing:.03em}
+#fn.kfocus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pris)}#fn{caret-color:transparent;cursor:pointer}
+.mf.kto{gap:9px}.mf.kto label,.mf.kto .fl{gap:4px;font-size:13px}.mf.kto input:not([type=checkbox]),.mf.kto select{height:40px}.mf.kto .big input{height:52px;font-size:26px}.mf.kto .csel{min-height:48px;padding:4px 12px}.mf.kto .csel .bub,.mf.kto .csel .cdot{width:34px;height:34px}.mf.kto .dstep{grid-template-columns:46px minmax(0,1fr) 46px}.mf.kto>.err:empty{min-height:0!important}
 .mf.kpo{gap:9px}.mf.kpo label,.mf.kpo .fl{gap:4px;font-size:13px}.mf.kpo input:not([type=checkbox]),.mf.kpo select{height:40px}.mf.kpo .big input{height:52px;font-size:26px}.mf.kpo .csel{min-height:48px;padding:4px 12px}.mf.kpo .csel .bub,.mf.kpo .csel .cdot{width:34px;height:34px}.mf.kpo .dstep{grid-template-columns:46px minmax(0,1fr) 46px}.mf.kpo>.err:empty{min-height:0!important}
 #fa.kfocus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pris)}#fa{cursor:pointer;caret-color:transparent}
 .fres{color:var(--mut);font-size:14px;font-weight:600}.fres[hidden]{display:none}
@@ -802,13 +809,14 @@ function openTx(t,preset){
  <div class="fl big"><span>Monto</span><input id="fa" inputmode="none" readonly autocomplete="off" placeholder="0" value="${esc(amtStr)}"><small class="fres" id="fres" hidden></small></div>
  <div class="fl"><span>Categoría</span><button type="button" class="csel" id="fcs"></button><small class="csug" id="fsug" hidden>${ico('sparkles')}Sugerida por un gasto anterior del mismo monto</small></div>
  <div class="fl"><span>Fecha</span><div class="dstep"><button type="button" data-dd="-1" aria-label="Día anterior">${ico('chevron-left')}</button><input type="date" id="fd" value="${esc(d.date)}" aria-label="Fecha"><button type="button" data-dd="1" aria-label="Día siguiente">${ico('chevron-right')}</button></div>${isNew&&d.date!==defTxDate()?`<small class="dkeep" id="fdk">Se mantiene la fecha del gasto anterior · <button type="button" id="fdtoday">Volver a hoy</button></small>`:''}</div>${isNew?'<p class="cutn" id="fcut" hidden></p>':''}
- <label><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}" placeholder="Ej.: almuerzo con el equipo"></label>
+ <div class="fl"><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}" placeholder="Ej.: almuerzo con el equipo" inputmode="none" readonly autocomplete="off"></div>
  <p class="err" id="ferr"></p>
  <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div>
+ <div class="kt" id="kt"></div>
  <div class="kp" id="kp" tabindex="-1" ${isNew?'autofocus':''}><button type="button" data-k="C" class="op">C</button><button type="button" data-k="/" class="op">÷</button><button type="button" data-k="*" class="op">×</button><button type="button" data-k="B" class="op" aria-label="Borrar">${ico('delete')}</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="-" class="op">−</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="+" class="op">+</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="OK" class="ok">HECHO</button><button type="button" data-k="0">0</button><button type="button" data-k="00">00</button><button type="button" data-k="000">000</button></div></form>`,dl=>{
   const fa=dl.querySelector('#fa'),fres=dl.querySelector('#fres'),kp=dl.querySelector('#kp'),form=dl.querySelector('#f');
   let expr=amtStr.replace(/\./g,'');
-  const kpShow=on=>{form.classList.toggle('kpo',on);fa.classList.toggle('kfocus',on);if(on&&document.activeElement&&document.activeElement!==kp&&document.activeElement.blur)document.activeElement.blur()};
+  const kpShow=on=>{if(on)ktClose();form.classList.toggle('kpo',on);fa.classList.toggle('kfocus',on);if(on&&document.activeElement&&document.activeElement!==kp&&document.activeElement.blur)document.activeElement.blur()};
   const kpDraw=()=>{fa.value=calcShow(expr);const hasOp=/[\d,][+\-*\/]/.test(expr);const v=calcEval(expr);fres.hidden=!hasOp||!(v>=0);if(hasOp&&v>=0)fres.textContent='= '+fm(v);fa.dispatchEvent(new Event('amt'))};
   const kpDone=()=>{const v=calcEval(expr);if(/[+\-*\/]/.test(expr)&&v>=0)expr=String(v).replace('.',',');kpDraw();kpShow(false);setTimeout(()=>{const a=dl.querySelector('.act');a&&a.scrollIntoView({block:'end',behavior:'smooth'})},30)};
   kp.addEventListener('pointerdown',e=>e.preventDefault());
@@ -821,8 +829,30 @@ function openTx(t,preset){
    else{const seg=expr.split(/[+\-*\/]/).pop();if(seg==='0'&&k!==',')expr=expr.slice(0,-1);if((seg.replace(',','')+k).length>12)return;if((k==='000'||k==='00')&&!seg)expr+='0';else expr+=k}
    kpDraw()};
   fa.onclick=()=>kpShow(true);
-  dl.querySelectorAll('#fw,#fd,#fn,#fcs,[data-dd]').forEach(x=>x.addEventListener('focus',()=>{if(form.classList.contains('kpo'))kpDone()}));
-  dl.querySelectorAll('#fcs,[data-dd]').forEach(x=>x.addEventListener('click',()=>{if(form.classList.contains('kpo'))kpDone()},true));
+  // teclado de texto para la nota
+  const fn=dl.querySelector('#fn'),kt=dl.querySelector('#kt');let note=fn.value,shift=!note,sym=false,acc=false;
+  const L1='qwertyuiop',L2='asdfghjklñ',L3='zxcvbnm',S1='1234567890',S2='-/:;()$&@"',S3='.,?!\'#%';
+  const AC={a:'á',e:'é',i:'í',o:'ó',u:'ú',A:'Á',E:'É',I:'Í',O:'Ó',U:'Ú'};
+  const ktDraw=()=>{const key=c=>{const v=sym?c:(shift?c.toUpperCase():c);return`<button type="button" data-t="${esc(v)}">${esc(v)}</button>`};
+   const r1=(sym?S1:L1).split('').map(key).join(''),r2=(sym?S2:L2).split('').map(key).join(''),r3=(sym?S3:L3).split('').map(key).join('');
+   kt.innerHTML=`<div class="ktr">${r1}</div><div class="ktr">${r2}</div><div class="ktr">${sym?'':`<button type="button" class="kfn${shift?' on':''}" data-f="shift" aria-label="Mayúscula">${ico('arrow-big-up')}</button>`}${r3}<button type="button" class="kfn" data-f="bs" aria-label="Borrar">${ico('delete')}</button></div><div class="ktr ktb"><button type="button" class="kfn" data-f="sym">${sym?'ABC':'123'}</button><button type="button" class="kfn${acc?' on':''}" data-f="acc" aria-label="Tilde">´</button><button type="button" class="ksp" data-t=" ">espacio</button><button type="button" class="ok" data-f="ok">HECHO</button></div>`};
+  const ktSet=()=>{fn.value=note;fn.scrollLeft=fn.scrollWidth};
+  const ktOpen=()=>{if(form.classList.contains('kpo'))kpDone();shift=!note||/[.!?]\s$/.test(note);sym=false;acc=false;ktDraw();form.classList.add('kto');fn.classList.add('kfocus');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();setTimeout(()=>fn.scrollIntoView({block:'nearest'}),30)};
+  function ktClose(){form.classList.remove('kto');fn.classList.remove('kfocus')}
+  kt.addEventListener('pointerdown',e=>e.preventDefault());
+  kt.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(navigator.vibrate)try{navigator.vibrate(5)}catch(_){}
+   const f=b.dataset.f;
+   if(f==='ok'){ktClose();setTimeout(()=>{const a=dl.querySelector('.act');a&&a.scrollIntoView({block:'end',behavior:'smooth'})},30);return}
+   if(f==='shift'){shift=!shift;ktDraw();return}
+   if(f==='sym'){sym=!sym;ktDraw();return}
+   if(f==='acc'){acc=!acc;ktDraw();return}
+   if(f==='bs'){note=[...note].slice(0,-1).join('');ktSet();return}
+   let c=b.dataset.t;if(c==null)return;if(acc&&AC[c])c=AC[c];acc=false;
+   if(note.length>=120)return;note+=c;const was=shift;shift=false;if(c!==' '&&!was&&!sym){ktSet();if(kt.querySelector('.kfn.on'))ktDraw();return}
+   if(/[.!?]\s$/.test(note))shift=true;ktSet();ktDraw()};
+  fn.onclick=ktOpen;
+  dl.querySelectorAll('#fw,#fd,#fcs,[data-dd]').forEach(x=>x.addEventListener('focus',()=>{if(form.classList.contains('kpo'))kpDone();ktClose()}));
+  dl.querySelectorAll('#fcs,[data-dd]').forEach(x=>x.addEventListener('click',()=>{if(form.classList.contains('kpo'))kpDone();ktClose()},true));
   const fdt=dl.querySelector('#fdtoday');if(fdt)fdt.onclick=()=>{stickyDate=null;const fd=dl.querySelector('#fd');fd.value=defTxDate();fd.dispatchEvent(new Event('input',{bubbles:true}));dl.querySelector('#fdk').remove()};
   if(isNew)kpShow(true);
   const avail=()=>{const wsel=dl.querySelector('#fw').value;return S.cats.filter(c=>!c.kind&&c.type==='exp'&&(!c.wallet||c.wallet===wsel||c.id===origCat))};
@@ -1098,7 +1128,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209143109';
+const BUILD='20261209143437';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
