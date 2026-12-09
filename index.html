@@ -221,7 +221,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .mf{display:grid;gap:14px;padding:22px}
 .mf h2{font-size:22px;margin:0}
 .mf label,.fl{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--mut)}
-.mf.txf>.err:empty{min-height:33px!important}
+
 .csel{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px;background:var(--sf2);border:1px solid var(--line);border-radius:12px;color:var(--mut);font:inherit;font-size:17px;font-weight:500;text-align:left;cursor:pointer}
 .csel>span{flex:1;min-width:0}.csel>svg{flex:none;width:20px;height:20px;opacity:.6}.csel .cdot{flex:none;width:40px;height:40px;border-radius:50%;background:var(--line);opacity:.8}
 .csel.set{color:var(--ink)}.csel.set b{display:block;font-size:17px}.csel.set small{display:block;color:var(--mut);font-size:13px;font-weight:500}.csel .bub{width:40px;height:40px;flex:none}
@@ -235,19 +235,26 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .cpr{cursor:pointer;border-top:1px solid var(--line);position:relative}.cpg>.cpr:first-child{border-top:0}.cpr>span{flex:1}.cpr:active{background:var(--sf2)}.cpr.on{background:var(--pris)}.cpr>svg{color:var(--pri);width:20px;height:20px}
 .cpr.kid{padding-left:44px}.cpr.kid::before{content:'';position:absolute;left:24px;top:0;bottom:0;border-left:1.5px solid var(--line)}.cpr.kid::after{content:'';position:absolute;left:24px;top:50%;width:12px;border-top:1.5px solid var(--line)}
 .csug{display:flex;align-items:center;gap:6px;color:var(--pri);font-size:13px;font-weight:600}.csug[hidden]{display:none}.csug svg{width:15px;height:15px}
-.kp{display:none;grid-template-columns:repeat(4,1fr);grid-auto-rows:44px;gap:6px;position:sticky;bottom:0;margin:0 -22px calc(-22px - env(safe-area-inset-bottom));padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--sf);border-top:1px solid var(--line);z-index:3;outline:none;user-select:none;-webkit-user-select:none}
+.kp{display:none;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:7px;flex:1;padding:10px 12px;outline:none;user-select:none;-webkit-user-select:none}
 .kp button{border:0;border-radius:13px;background:var(--sf2);color:var(--ink);font:inherit;font-size:24px;font-weight:500;cursor:pointer;touch-action:manipulation;display:grid;place-items:center;padding:0}
 .kp button:active{background:var(--line)}.kp .op{color:var(--pri);font-size:26px}.kp .op svg{width:24px;height:24px}
 .kp .ok{grid-row:span 2;background:var(--pri);color:#fff;font-size:17px;font-weight:700;letter-spacing:.03em}.kp .ok:active{filter:brightness(.92);background:var(--pri)}
-.mf.kpo .kp{display:grid}.mf.kpo>.act,.mf.kto>.act{display:none}
-.kt{display:none;position:sticky;bottom:0;margin:0 -22px calc(-22px - env(safe-area-inset-bottom));padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:var(--sf);border-top:1px solid var(--line);z-index:3;user-select:none;-webkit-user-select:none}
-.mf.kto .kt{display:grid;gap:9px}
-.ktr{display:flex;gap:5px;justify-content:center}.ktr button{flex:1 1 0;min-width:0;height:44px;border:0;border-radius:9px;background:var(--sf2);color:var(--ink);font:inherit;font-size:20px;font-weight:500;padding:0;touch-action:manipulation;display:grid;place-items:center;cursor:pointer}
+.mf.kpo .kp{display:grid}.mf.kpo .kpan>.act,.mf.kto .kpan>.act{display:none}
+.dlg:has(.txf){height:min(calc(100dvh - 14px),860px);max-height:none;display:flex;flex-direction:column;overflow:clip}
+.dlg .mf.txf{flex:1;min-height:0;display:flex;flex-direction:column;gap:0;padding-bottom:0}
+.txf .txb{flex:1;min-height:0;overflow-y:auto;display:grid;align-content:start;gap:12px;padding-bottom:8px}
+.txf .txb label,.txf .txb .fl{gap:5px}
+.txf input:not([type=checkbox]),.txf select{height:44px}.txf .big input{height:56px;font-size:28px}.txf .csel{min-height:52px;padding:6px 12px}.txf .csel .bub,.txf .csel .cdot{width:36px;height:36px}
+.txf .txb>.err{min-height:0!important;margin:0}
+.kpan{flex:none;height:calc(272px + env(safe-area-inset-bottom));margin:0 -22px;padding-bottom:env(safe-area-inset-bottom);background:var(--sf);border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end}
+.kpan>.act{position:static;margin:0;border:0;padding:12px 22px 14px;background:none;display:flex;gap:8px;align-items:center;flex-wrap:nowrap}.kpan>.act .btn.pri{min-width:130px;min-height:48px;font-size:17px}.kpan>.act .btn.ghost{padding:0 12px}
+.kt{display:none;flex:1;padding:10px 4px;user-select:none;-webkit-user-select:none}
+.mf.kto .kt{display:grid;grid-template-rows:repeat(4,1fr);gap:10px}
+.ktr{display:flex;gap:5px;justify-content:center;min-height:0}.ktr>button{align-self:stretch}.ktr button{flex:1 1 0;min-width:0;height:auto;border:0;border-radius:9px;background:var(--sf2);color:var(--ink);font:inherit;font-size:20px;font-weight:500;padding:0;touch-action:manipulation;display:grid;place-items:center;cursor:pointer}
 .ktr button:active{background:var(--line)}.ktr .kfn{flex:1.4 1 0;color:var(--pri);font-size:16px;font-weight:700}.ktr .kfn svg{width:22px;height:22px}.ktr .kfn.on{background:var(--pris)}
 .ktb .kfn{flex:1.2 1 0}.ktb .ksp{flex:4 1 0;font-size:15px;color:var(--mut)}.ktb .ok{flex:2 1 0;background:var(--pri);color:#fff;font-size:15px;font-weight:700;letter-spacing:.03em}
 #fn.kfocus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pris)}#fn{caret-color:transparent;cursor:pointer}
-.mf.kto{gap:9px}.mf.kto label,.mf.kto .fl{gap:4px;font-size:13px}.mf.kto input:not([type=checkbox]),.mf.kto select{height:40px}.mf.kto .big input{height:52px;font-size:26px}.mf.kto .csel{min-height:48px;padding:4px 12px}.mf.kto .csel .bub,.mf.kto .csel .cdot{width:34px;height:34px}.mf.kto .dstep{grid-template-columns:46px minmax(0,1fr) 46px}.mf.kto>.err:empty{min-height:0!important}
-.mf.kpo{gap:9px}.mf.kpo label,.mf.kpo .fl{gap:4px;font-size:13px}.mf.kpo input:not([type=checkbox]),.mf.kpo select{height:40px}.mf.kpo .big input{height:52px;font-size:26px}.mf.kpo .csel{min-height:48px;padding:4px 12px}.mf.kpo .csel .bub,.mf.kpo .csel .cdot{width:34px;height:34px}.mf.kpo .dstep{grid-template-columns:46px minmax(0,1fr) 46px}.mf.kpo>.err:empty{min-height:0!important}
+
 #fa.kfocus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pris)}#fa{cursor:pointer;caret-color:transparent}
 .fres{color:var(--mut);font-size:14px;font-weight:600}.fres[hidden]{display:none}
 .dkeep{color:var(--mut);font-size:12.5px;font-weight:500}.dkeep button{border:0;background:none;color:var(--pri);font:inherit;font-weight:700;padding:0;cursor:pointer}
@@ -804,16 +811,16 @@ function openTx(t,preset){
  const isNew=!t,d=t?{...t}:{id:uid(),amount:'',cat:null,wallet:ui.wallet!=='all'?ui.wallet:S.wallets[0].id,date:(stickyDate&&Date.now()-stickyDate.t<STICKY_MS)?stickyDate.d:defTxDate(),note:'',with:'',excl:false,ts:Date.now(),...preset};
  let tab='exp',pg=null;const origCat=t?t.cat:null;
  const amtStr=d.amount===''?'':String(d.amount).replace('.',',');
- modal(`<form class="mf txf" id="f" novalidate>
+ modal(`<form class="mf txf" id="f" novalidate><div class="txb">
  <label><span>Billetera</span><select id="fw">${walletOpts(d.wallet)}</select></label>
  <div class="fl big"><span>Monto</span><input id="fa" inputmode="none" readonly autocomplete="off" placeholder="0" value="${esc(amtStr)}"><small class="fres" id="fres" hidden></small></div>
  <div class="fl"><span>Categoría</span><button type="button" class="csel" id="fcs"></button><small class="csug" id="fsug" hidden>${ico('sparkles')}Sugerida por un gasto anterior del mismo monto</small></div>
  <div class="fl"><span>Fecha</span><div class="dstep"><button type="button" data-dd="-1" aria-label="Día anterior">${ico('chevron-left')}</button><input type="date" id="fd" value="${esc(d.date)}" aria-label="Fecha"><button type="button" data-dd="1" aria-label="Día siguiente">${ico('chevron-right')}</button></div>${isNew&&d.date!==defTxDate()?`<small class="dkeep" id="fdk">Se mantiene la fecha del gasto anterior · <button type="button" id="fdtoday">Volver a hoy</button></small>`:''}</div>${isNew?'<p class="cutn" id="fcut" hidden></p>':''}
  <div class="fl"><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}" placeholder="Ej.: almuerzo con el equipo" inputmode="none" readonly autocomplete="off"></div>
- <p class="err" id="ferr"></p>
+ <p class="err" id="ferr"></p></div><div class="kpan">
  <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div>
  <div class="kt" id="kt"></div>
- <div class="kp" id="kp" tabindex="-1" ${isNew?'autofocus':''}><button type="button" data-k="C" class="op">C</button><button type="button" data-k="/" class="op">÷</button><button type="button" data-k="*" class="op">×</button><button type="button" data-k="B" class="op" aria-label="Borrar">${ico('delete')}</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="-" class="op">−</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="+" class="op">+</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="OK" class="ok">HECHO</button><button type="button" data-k="0">0</button><button type="button" data-k="00">00</button><button type="button" data-k="000">000</button></div></form>`,dl=>{
+ <div class="kp" id="kp" tabindex="-1" ${isNew?'autofocus':''}><button type="button" data-k="C" class="op">C</button><button type="button" data-k="/" class="op">÷</button><button type="button" data-k="*" class="op">×</button><button type="button" data-k="B" class="op" aria-label="Borrar">${ico('delete')}</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="-" class="op">−</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="+" class="op">+</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="OK" class="ok">HECHO</button><button type="button" data-k="0">0</button><button type="button" data-k="00">00</button><button type="button" data-k="000">000</button></div></div></form>`,dl=>{
   const fa=dl.querySelector('#fa'),fres=dl.querySelector('#fres'),kp=dl.querySelector('#kp'),form=dl.querySelector('#f');
   let expr=amtStr.replace(/\./g,'');
   const kpShow=on=>{if(on)ktClose();form.classList.toggle('kpo',on);fa.classList.toggle('kfocus',on);if(on&&document.activeElement&&document.activeElement!==kp&&document.activeElement.blur)document.activeElement.blur()};
@@ -1128,7 +1135,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209143437';
+const BUILD='20261209144316';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
