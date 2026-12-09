@@ -256,7 +256,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 #fn.kfocus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pris)}#fn{caret-color:transparent;cursor:pointer}
 
 #fa.kfocus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pris)}#fa{cursor:pointer;caret-color:transparent}
-.fres{color:var(--mut);font-size:14px;font-weight:600}.fres[hidden]{display:none}
+.flh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.fres{color:var(--pri);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}.fres[hidden]{display:none}
 .dkeep{color:var(--mut);font-size:12.5px;font-weight:500}.dkeep button{border:0;background:none;color:var(--pri);font:inherit;font-weight:700;padding:0;cursor:pointer}
 .dstep{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:stretch}.dstep input{text-align:center}.dstep button{display:grid;place-items:center;border:1px solid var(--line);background:var(--sf2);color:var(--ink);border-radius:12px;padding:0;cursor:pointer}.dstep button:active{background:var(--line)}.dstep button svg{width:22px;height:22px}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;line-height:46px}
@@ -813,7 +813,7 @@ function openTx(t,preset){
  const amtStr=d.amount===''?'':String(d.amount).replace('.',',');
  modal(`<form class="mf txf" id="f" novalidate><div class="txb">
  <label><span>Billetera</span><select id="fw">${walletOpts(d.wallet)}</select></label>
- <div class="fl big"><span>Monto</span><input id="fa" inputmode="none" readonly autocomplete="off" placeholder="0" value="${esc(amtStr)}"><small class="fres" id="fres" hidden></small></div>
+ <div class="fl big"><span class="flh">Monto<small class="fres" id="fres" hidden></small></span><input id="fa" inputmode="none" readonly autocomplete="off" placeholder="0" value="${esc(amtStr)}"></div>
  <div class="fl"><span>Categoría</span><button type="button" class="csel" id="fcs"></button><small class="csug" id="fsug" hidden>${ico('sparkles')}Sugerida por un gasto anterior del mismo monto</small></div>
  <div class="fl"><span>Fecha</span><div class="dstep"><button type="button" data-dd="-1" aria-label="Día anterior">${ico('chevron-left')}</button><input type="date" id="fd" value="${esc(d.date)}" aria-label="Fecha"><button type="button" data-dd="1" aria-label="Día siguiente">${ico('chevron-right')}</button></div>${isNew&&d.date!==defTxDate()?`<small class="dkeep" id="fdk">Se mantiene la fecha del gasto anterior · <button type="button" id="fdtoday">Volver a hoy</button></small>`:''}</div>${isNew?'<p class="cutn" id="fcut" hidden></p>':''}
  <div class="fl"><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}" placeholder="Ej.: almuerzo con el equipo" inputmode="none" readonly autocomplete="off"></div>
@@ -1135,7 +1135,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209145038';
+const BUILD='20261209145315';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
