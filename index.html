@@ -583,7 +583,7 @@ function dayName(d){const t=today();if(d===t)return'Hoy';if(d===addDays(t,-1))re
 const people=()=>[...new Set(S.tx.map(t=>t.with).filter(Boolean))].sort();
 
 /* ---------- barra superior ---------- */
-const NAV=[['transacciones','Transacciones','list'],['informe','Informe','chart-column'],['presupuesto','Presupuesto','target'],['billeteras','Billeteras','wallet'],['categorias','Categorías','tags'],['ajustes','Ajustes','settings']];
+const NAV=[['informe','Informe','chart-column'],['transacciones','Transacciones','list'],['presupuesto','Presupuesto','target'],['billeteras','Billeteras','wallet'],['categorias','Categorías','tags'],['ajustes','Ajustes','settings']];
 function renderTop(){
  setTimeout(()=>typeof reqBadge==='function'&&reqBadge(),0);const subA=['billeteras','categorias'].includes(ui.route);$('#nav').innerHTML=NAV.map(([k,l,i])=>`<a href="#${k}" class="${ui.route===k?'on':''}${k==='billeteras'||k==='categorias'?' nm':''}${k==='ajustes'&&subA?' subon':''}" aria-label="${l}" title="${l}"${ui.route===k?' aria-current="page"':''}>${ico(i)}<span>${l}</span></a>`).join('');
  if(ui.wallet!=='all'&&S.wallets.length&&!S.wallets.some(w=>w.id===ui.wallet))ui.wallet='all';
@@ -1135,7 +1135,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209145315';
+const BUILD='20261209145608';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
