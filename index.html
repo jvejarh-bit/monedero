@@ -302,7 +302,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .wn b{display:block;font-size:16px}.wn small,.wa small{display:block;color:var(--mut);font-size:13px}
 .wmini{display:block;height:4px;border-radius:99px;background:var(--sf2);margin-top:6px;overflow:hidden;max-width:160px}.wmini i{display:block;height:100%;border-radius:99px}
 .wa{text-align:right}.wa b{display:block;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:16px}
-.dsec{display:flex;align-items:center;gap:10px;margin:18px 6px 8px}.dsec b{font-size:15px;color:var(--ink)}.dsec b small{color:var(--mut);font-weight:600;font-size:13px;margin-left:4px}.dsec>.bub{flex:none}.dsec>span:last-child{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mut)}
+.dsec{display:flex;align-items:center;gap:10px;margin:18px 6px 8px}.dsec b{font-size:15px;color:var(--ink)}.dsec b small{color:var(--mut);font-weight:600;font-size:13px;margin-left:4px}.dsec>.bub{flex:none}.dsec .dpd{display:block;text-align:right;font-size:12px;font-weight:500;color:var(--mut);margin-top:1px}.dsec>span:last-child{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mut)}
 .cgrp.day{margin-bottom:6px}.cgrp.day .row{min-height:60px;padding:8px 16px;gap:12px}.cgrp.day .row:hover{background:var(--sf2)}.cgrp.day .row+.row{border-top:1px solid var(--line)}.cgrp.day .rt b{font-size:15px}
 .cgrp.pad{padding:18px}.rep h2{margin:0 0 6px}.rep .cl button{min-height:52px;padding:6px 4px}
 .pbar{display:block;height:4px;border-radius:99px;background:var(--sf2);margin-top:5px;overflow:hidden;max-width:180px}.pbar i{display:block;height:100%;border-radius:99px}
@@ -610,7 +610,7 @@ function vTx(){
  if(!S.wallets.length)return emptyBox('Empieza por tu primera billetera','Una billetera es donde vive tu dinero: efectivo, cuenta corriente o tarjeta. Después anota cada gasto.',`<button class="btn pri" data-act="newwallet">${ico('plus')}Crear billetera</button><button class="btn" data-act="sample">Probar con datos de ejemplo</button>`);
  const list=txs(),st=periodStats(ui.wallet);
  let h=sampleBanner()+kpiRow(st.sp,st.prev,list.length,ui.q||ui.catF?' (sin filtros)':'');
- const cf=ui.catF?catById(ui.catF):null;
+ const cf=ui.catF?catById(ui.catF):null,rdays=rangeDays();
  if(ui.q||ui.catF){const fs=list.reduce((a,t)=>a+(sgn(t)<0?Math.abs(t.amount):0),0),dd=rangeDays();h+=`<section class="card kpi kpif"><div><small>${cf?esc(cf.name):'Filtrado'}</small><b>${fm(fs)}</b></div><div><small>Promedio diario${dd?` · ${dd} día${dd===1?'':'s'}`:''}</small><b>${dd?fm(Math.round(fs/dd)):'—'}</b></div></section>`}
  h+=`<div class="cwal" role="tablist" aria-label="Agrupar"><button class="${ui.group==='date'?'on':''}" data-act="group" data-v="date">Por fecha</button><button class="${ui.group==='cat'?'on':''}" data-act="group" data-v="cat">Por categoría</button></div>${cf?`<div style="margin:-6px 0 10px"><button class="chip" data-act="clearcat">${esc(cf.name)} ${ico('x')}</button></div>`:''}`;
  if(!list.length)return h+emptyBox(ui.q||cf?'Nada coincide con tu búsqueda':'Sin transacciones en este período',ui.q||cf?'Prueba otra palabra o quita el filtro.':'Anota tu primer gasto, o cambia de período con las flechas de arriba.',`<button class="btn pri" data-act="add">${ico('plus')}Agregar gasto</button>`);
@@ -621,7 +621,7 @@ function vTx(){
    const dn=dayName(d),lab=(dn==='Hoy'||dn==='Ayer'||dn==='Mañana'?dn+' · ':dn+' ')+D.getDate()+' de '+MES[D.getMonth()];return`<div class="dsec"><b>${esc(lab)}</b><span>${fm(-tot)}</span></div><section class="cgrp day">${g[d].map(t=>row(t)).join('')}</section>`}).join('')}
  else{const g={};list.forEach(t=>(g[t.cat]??=[]).push(t));
   h+=Object.keys(g).map(k=>({k,tot:g[k].reduce((a,t)=>a+sgn(t)*t.amount,0)})).sort((a,b)=>a.tot-b.tot).map(({k,tot})=>{const c=catById(k);
-   return`<div class="dsec">${bub(c.icon,c.color,c.name,'sm')}<b>${esc(c.name)} <small>${g[k].length}</small></b><span>${fm(-tot)}</span></div><section class="cgrp day">${g[k].map(t=>row(t,true)).join('')}</section>`}).join('')}
+   return`<div class="dsec">${bub(c.icon,c.color,c.name,'sm')}<b>${esc(c.name)} <small>${g[k].length}</small></b><span>${fm(-tot)}${rdays?`<small class="dpd">${fm(Math.round(Math.abs(tot)/rdays))}/día</small>`:''}</span></div><section class="cgrp day">${g[k].map(t=>row(t,true)).join('')}</section>`}).join('')}
  return h}
 
 let ro=null,draws=[];
@@ -820,7 +820,7 @@ function openTx(t,preset){
  <p class="err" id="ferr"></p></div><div class="kpan">
  <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div>
  <div class="kt" id="kt"></div>
- <div class="kp" id="kp" tabindex="-1" ${isNew?'autofocus':''}><button type="button" data-k="C" class="op">C</button><button type="button" data-k="/" class="op">÷</button><button type="button" data-k="*" class="op">×</button><button type="button" data-k="B" class="op" aria-label="Borrar">${ico('delete')}</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="-" class="op">−</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="+" class="op">+</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="OK" class="ok">HECHO</button><button type="button" data-k="0">0</button><button type="button" data-k="00">00</button><button type="button" data-k="000">000</button></div></div></form>`,dl=>{
+ <div class="kp" id="kp" tabindex="-1" autofocus><button type="button" data-k="C" class="op">C</button><button type="button" data-k="/" class="op">÷</button><button type="button" data-k="*" class="op">×</button><button type="button" data-k="B" class="op" aria-label="Borrar">${ico('delete')}</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="-" class="op">−</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="+" class="op">+</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="OK" class="ok">HECHO</button><button type="button" data-k="0">0</button><button type="button" data-k="00">00</button><button type="button" data-k="000">000</button></div></div></form>`,dl=>{
   const fa=dl.querySelector('#fa'),fres=dl.querySelector('#fres'),kp=dl.querySelector('#kp'),form=dl.querySelector('#f');
   let expr=amtStr.replace(/\./g,'');
   const kpShow=on=>{if(on)ktClose();form.classList.toggle('kpo',on);fa.classList.toggle('kfocus',on);if(on&&document.activeElement&&document.activeElement!==kp&&document.activeElement.blur)document.activeElement.blur()};
@@ -1135,7 +1135,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209145608';
+const BUILD='20261209150127';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
