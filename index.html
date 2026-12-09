@@ -842,7 +842,7 @@ function openTx(t,preset){
   const AC={a:'á',e:'é',i:'í',o:'ó',u:'ú',A:'Á',E:'É',I:'Í',O:'Ó',U:'Ú'};
   const ktDraw=()=>{const key=c=>{const v=sym?c:(shift?c.toUpperCase():c);return`<button type="button" data-t="${esc(v)}">${esc(v)}</button>`};
    const r1=(sym?S1:L1).split('').map(key).join(''),r2=(sym?S2:L2).split('').map(key).join(''),r3=(sym?S3:L3).split('').map(key).join('');
-   kt.innerHTML=`<div class="ktr">${r1}</div><div class="ktr">${r2}</div><div class="ktr">${sym?'':`<button type="button" class="kfn${shift?' on':''}" data-f="shift" aria-label="Mayúscula">${ico('arrow-big-up')}</button>`}${r3}<button type="button" class="kfn" data-f="bs" aria-label="Borrar">${ico('delete')}</button></div><div class="ktr ktb"><button type="button" class="kfn" data-f="sym">${sym?'ABC':'123'}</button><button type="button" class="kfn${acc?' on':''}" data-f="acc" aria-label="Tilde">´</button><button type="button" class="ksp" data-t=" ">espacio</button><button type="button" class="ok" data-f="ok">HECHO</button></div>`};
+   kt.innerHTML=`<div class="ktr">${r1}</div><div class="ktr">${r2}</div><div class="ktr">${sym?`<button type="button" class="kfn${acc?' on':''}" data-f="acc" aria-label="Tilde">´</button>`:`<button type="button" class="kfn${shift?' on':''}" data-f="shift" aria-label="Mayúscula">${ico('arrow-big-up')}</button>`}${r3}<button type="button" class="kfn" data-f="bs" aria-label="Borrar">${ico('delete')}</button></div><div class="ktr ktb"><button type="button" class="kfn" data-f="sym">${sym?'ABC':'123'}</button><button type="button" class="ksp" data-t=" ">espacio</button><button type="button" class="ok" data-f="ok">HECHO</button></div>`};
   const ktSet=()=>{fn.value=note;fn.scrollLeft=fn.scrollWidth};
   const ktOpen=()=>{if(form.classList.contains('kpo'))kpDone();shift=!note||/[.!?]\s$/.test(note);sym=false;acc=false;ktDraw();form.classList.add('kto');fn.classList.add('kfocus');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();setTimeout(()=>fn.scrollIntoView({block:'nearest'}),30)};
   function ktClose(){form.classList.remove('kto');fn.classList.remove('kfocus')}
@@ -852,7 +852,7 @@ function openTx(t,preset){
    if(f==='ok'){ktClose();setTimeout(()=>{const a=dl.querySelector('.act');a&&a.scrollIntoView({block:'end',behavior:'smooth'})},30);return}
    if(f==='shift'){shift=!shift;ktDraw();return}
    if(f==='sym'){sym=!sym;ktDraw();return}
-   if(f==='acc'){acc=!acc;ktDraw();return}
+   if(f==='acc'){acc=!acc;if(acc)sym=false;ktDraw();return}
    if(f==='bs'){note=[...note].slice(0,-1).join('');ktSet();return}
    let c=b.dataset.t;if(c==null)return;if(acc&&AC[c])c=AC[c];acc=false;
    if(note.length>=120)return;note+=c;const was=shift;shift=false;if(c!==' '&&!was&&!sym){ktSet();if(kt.querySelector('.kfn.on'))ktDraw();return}
@@ -1135,7 +1135,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209144316';
+const BUILD='20261209145038';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
