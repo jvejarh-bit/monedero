@@ -814,7 +814,7 @@ function openTx(t,preset){
  modal(`<form class="mf txf" id="f" novalidate><div class="txb">
  <label><span>Billetera</span><select id="fw">${walletOpts(d.wallet)}</select></label>
  <div class="fl big"><span class="flh">Monto<small class="fres" id="fres" hidden></small></span><input id="fa" inputmode="none" readonly autocomplete="off" placeholder="0" value="${esc(amtStr)}"></div>
- <div class="fl"><span>Categoría</span><button type="button" class="csel" id="fcs"></button><small class="csug" id="fsug" hidden>${ico('sparkles')}Sugerida por un gasto anterior del mismo monto</small></div>
+ <div class="fl"><span class="flh">Categoría<small class="csug" id="fsug" hidden>${ico('sparkles')}Sugerida por monto</small></span><button type="button" class="csel" id="fcs"></button></div>
  <div class="fl"><span>Fecha</span><div class="dstep"><button type="button" data-dd="-1" aria-label="Día anterior">${ico('chevron-left')}</button><input type="date" id="fd" value="${esc(d.date)}" aria-label="Fecha"><button type="button" data-dd="1" aria-label="Día siguiente">${ico('chevron-right')}</button></div>${isNew&&d.date!==defTxDate()?`<small class="dkeep" id="fdk">Se mantiene la fecha del gasto anterior · <button type="button" id="fdtoday">Volver a hoy</button></small>`:''}</div>${isNew?'<p class="cutn" id="fcut" hidden></p>':''}
  <div class="fl"><span>Nota</span><input id="fn" maxlength="120" value="${esc(d.note)}" placeholder="Ej.: almuerzo con el equipo" inputmode="none" readonly autocomplete="off"></div>
  <p class="err" id="ferr"></p></div><div class="kpan">
@@ -1135,7 +1135,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209150127';
+const BUILD='20261209151824';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
