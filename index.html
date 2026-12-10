@@ -75,7 +75,13 @@ svg.lucide{width:20px;height:20px;flex:none}
 .btn.danger{color:var(--exp)}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
 #add{min-height:48px}
-#pmon{position:absolute;top:2px;bottom:2px;opacity:0;z-index:2;cursor:pointer;border:0;padding:0;margin:0;font-size:16px;-webkit-appearance:none;appearance:none}#pmon[hidden]{display:none}
+.ttl{display:block;flex:1 1 100%;margin:0;font-size:24px;font-weight:800;letter-spacing:-.01em;padding:2px 4px}.ttl[hidden]{display:none}
+.top{position:sticky}.mpk{position:absolute;left:max(3vw,16px);right:max(3vw,16px);z-index:30;background:var(--sf);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgb(0 0 0/.28);padding:12px;max-width:420px}.mpk[hidden]{display:none}
+.mpy{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.mpy b{font-size:18px}.mpy button{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:10px;background:var(--sf2);color:var(--ink);cursor:pointer}.mpy svg{width:20px;height:20px}
+.mpg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mpg button{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--sf2);color:var(--ink);font:inherit;font-size:16px;font-weight:600;cursor:pointer}.mpg button.cur{border-color:var(--pri);color:var(--pri)}.mpg button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.mpt{display:block;width:100%;margin-top:8px;height:40px;border:0;background:none;color:var(--pri);font:inherit;font-weight:700;cursor:pointer}
+.notop #view{padding-top:6px}
+
 .notop #wsel{display:none}.csticky{position:sticky;top:var(--toph,0px);z-index:6;box-shadow:0 -8px 0 var(--bg),0 4px 12px -6px rgb(0 0 0/.18)}.notop .top{border-bottom:0;background:var(--bg);padding-bottom:4px}
 #add #aico{display:inline-grid;place-items:center;line-height:0}#add #aico svg{display:block}
 main{min-width:0}
@@ -106,11 +112,11 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
     <div class="sync" id="sync">Cargando…</div>
   </aside>
   <main>
-    <header class="top">
+    <header class="top"><h1 class="ttl" id="ttl"></h1><div class="mpk" id="mpk" hidden></div>
       <label class="wsel" id="wsel" title="Elegir billetera"><span id="wbub"></span><span><small id="wname">Total</small><b id="wbal">—</b></span><select id="wpick" aria-label="Billetera"></select></label>
       <div class="per" id="per">
         <button id="pprev" aria-label="Período anterior"></button>
-        <button id="plab" title="Elegir mes">—</button><input type="month" id="pmon" aria-label="Elegir mes">
+        <button id="plab" title="Elegir mes">—</button>
         <button id="pnext" aria-label="Período siguiente"></button>
         <select id="pmode" aria-label="Tipo de período"><option value="week">Semana</option><option value="month">Mes</option><option value="year">Año</option><option value="all">Todo</option></select>
       </div>
@@ -368,7 +374,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
  #nav a{flex:0 0 58px;justify-content:center;padding:0;height:52px;border-radius:14px}
  #nav a span{display:none}
  html,body{height:100%;overflow:hidden}
- main{height:calc(100dvh - 66px - max(2px,env(safe-area-inset-bottom) - 22px));overflow-y:auto;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch;padding-bottom:20px}
+ main{height:calc(100dvh - 55px - max(2px,env(safe-area-inset-bottom) - 22px));overflow-y:auto;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch;padding-bottom:4px}
  #view{padding-bottom:12px}
  .empty{padding-bottom:28px}
  #add{position:fixed;right:18px;bottom:calc(76px + max(2px,env(safe-area-inset-bottom) - 22px));width:62px;height:62px;padding:0;border:0;border-radius:50%;z-index:21;display:grid;place-items:center;
@@ -604,7 +610,7 @@ function renderTop(){
  $('#per').style.display=showP?'':'none';$('#srch').style.display=ui.route==='transacciones'?'':'none';
  $('#pmode').style.display=ui.route==='presupuesto'?'none':'';
  $('#plab').innerHTML=plabel();$('#pmode').value=ui.mode;
- {const pm=$('#pmon'),useM=ui.mode==='month'||ui.route==='presupuesto';pm.hidden=!useM;if(useM){pm.value=ui.anchor.slice(0,7);const pl=$('#plab');requestAnimationFrame(()=>{pm.style.left=pl.offsetLeft+'px';pm.style.width=pl.offsetWidth+'px'})}}
+ {const tt={ajustes:'Ajustes',billeteras:'Billeteras',categorias:'Categorías'}[ui.route]||'';$('#ttl').textContent=tt;$('#ttl').hidden=!tt;$('#mpk').hidden=true}
  const all=ui.mode==='all';$('#pprev').disabled=all;$('#pnext').disabled=all;$('#pprev').style.opacity=all?.3:1;$('#pnext').style.opacity=all?.3:1;
 }
 
@@ -1169,8 +1175,14 @@ $('#view').addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.fi
  if(e.target.id==='curSel'){S.cur=e.target.value;commit([]);toast('Moneda cambiada a '+S.cur)}});
 $('#wpick').onchange=e=>{ui.wallet=e.target.value;try{localStorage.setItem('monedero.wallet',ui.wallet)}catch(_){}render()};
 $('#pprev').onclick=()=>shift(-1);$('#pnext').onclick=()=>shift(1);
-$('#plab').onclick=()=>{ui.anchor=curAnchor();render()};
-$('#pmon').onchange=e=>{const v=e.target.value;if(/^\d{4}-\d{2}$/.test(v)){ui.anchor=v+'-01';render()}};
+let mpkY=0;const mpkDraw=()=>{const a=ui.anchor.slice(0,7),cm=curMonth();$('#mpk').innerHTML=`<div class="mpy"><button type="button" data-y="-1" aria-label="Año anterior">${ico('chevron-left')}</button><b>${mpkY}</b><button type="button" data-y="1" aria-label="Año siguiente">${ico('chevron-right')}</button></div><div class="mpg">${MES.map((m,i)=>{const k=mpkY+'-'+String(i+1).padStart(2,'0');return`<button type="button" data-m="${k}" class="${k===a?'on':''}${k===cm?' cur':''}">${cap(m.slice(0,3))}</button>`}).join('')}</div><button type="button" class="mpt" data-today="1">Ir al mes actual</button>`};
+const mpkClose=()=>{$('#mpk').hidden=true;document.removeEventListener('pointerdown',mpkOut,true)};
+function mpkOut(e){if(!e.target.closest('#mpk,#plab'))mpkClose()}
+$('#plab').onclick=()=>{const useM=ui.mode==='month'||ui.route==='presupuesto';if(!useM){ui.anchor=curAnchor();render();return}
+ const m=$('#mpk');if(!m.hidden){mpkClose();return}mpkY=+ui.anchor.slice(0,4);mpkDraw();const per=$('#per'),top=$('.top');m.style.top=(per.offsetTop+per.offsetHeight+6)+'px';m.hidden=false;document.addEventListener('pointerdown',mpkOut,true)};
+$('#mpk').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.y){mpkY+=+b.dataset.y;mpkDraw();return}
+ if(b.dataset.today){mpkClose();ui.anchor=curAnchor();render();return}if(b.dataset.m){mpkClose();ui.anchor=b.dataset.m+'-01';render()}};
+
 $('#pmode').onchange=e=>{ui.mode=e.target.value;render()};
 let qT;const qxSync=()=>{$('#qx').hidden=!$('#q').value};$('#qx').innerHTML=ico('x');
 $('#q').oninput=e=>{qxSync();clearTimeout(qT);qT=setTimeout(()=>{ui.q=e.target.value;render()},160)};
@@ -1183,7 +1195,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209230502';
+const BUILD='20261209231255';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
