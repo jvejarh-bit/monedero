@@ -795,7 +795,7 @@ function moneyInput(el){if(!el)return;const f=()=>{const d=el.value.replace(/\D/
 function modal(html,mount){const m=$('#modal');if(!document.body.classList.contains('lock')){document.body.style.top=-window.scrollY+'px';document.body.classList.add('lock')}m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;m.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);mount&&mount(m.firstElementChild);m.querySelectorAll('#fa,#ba').forEach(moneyInput);const f=m.querySelector('[autofocus]')||m.querySelector('input:not([type=checkbox]),select');if(f){try{f.focus({preventScroll:true})}catch(e){f.focus()}if(document.activeElement!==f)setTimeout(()=>f.focus(),40)}}
 function closeM(){const m=$('#modal');m.hidden=true;m.innerHTML='';const y=-parseInt(document.body.style.top||'0');document.body.classList.remove('lock');document.body.style.top='';if(y)window.scrollTo(0,y)}
 let tT;function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button>Deshacer</button>':''}`;t.className='show';if(undo)t.querySelector('button').onclick=()=>{undo();t.className=''};clearTimeout(tT);tT=setTimeout(()=>t.className='',5500)}
-function askBox(title,text,ok,fn){const o=document.createElement('div');o.className='ask';o.innerHTML=`<div class="askb" role="alertdialog" aria-modal="true"><h3>${title}</h3><p>${text}</p><div class="aska"><button type="button" class="btn ghost" data-a="no">Cancelar</button><button type="button" class="btn pri danger-pri" data-a="ok">${ok}</button></div></div>`;document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add('in'));
+function askBox(title,text,ok,fn,safe){const o=document.createElement('div');o.className='ask';o.innerHTML=`<div class="askb" role="alertdialog" aria-modal="true"><h3>${title}</h3><p>${text}</p><div class="aska"><button type="button" class="btn ghost" data-a="no">Cancelar</button><button type="button" class="btn pri${safe?'':' danger-pri'}" data-a="ok">${ok}</button></div></div>`;document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add('in'));
  const close=()=>{o.classList.remove('in');setTimeout(()=>o.remove(),150)};o.onclick=e=>{const b=e.target.closest('[data-a]');if(e.target===o||b&&b.dataset.a==='no')close();else if(b&&b.dataset.a==='ok'){close();fn()}}}
 function confirmBox(title,text,ok,fn){modal(`<div class="mf"><h2>${title}</h2><p style="margin:0">${text}</p><div class="act"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="ok" style="background:var(--exp);border-color:var(--exp)">${ok}</button></div></div>`,d=>d.querySelector('#ok').onclick=()=>{closeM();fn()})}
 const walletOpts=sel=>S.wallets.map(w=>`<option value="${esc(w.id)}" ${w.id===sel?'selected':''}>${esc(w.name)}</option>`).join('');
@@ -1037,14 +1037,17 @@ function openBudget(b){
    else if(par&&sel.has(par)){sel.delete(par);kidsOf(par).forEach(k=>{if(k.id!==id&&cats().some(c=>c.id===k.id))sel.add(k.id)})}
    else sel.has(id)?sel.delete(id):sel.add(id);
    draw()};
-  const del=q('#fdel');if(del)del.onclick=()=>{const old={...b};S.budgets=S.budgets.filter(x=>x.id!==o.id);closeM();commit([]);toast('Presupuesto eliminado',()=>{S.budgets.push(old);commit([])})};
+  const del=q('#fdel');if(del)del.onclick=()=>askBox('¿Eliminar este presupuesto?',`${esc(budLabel(b))} · ${fm(b.amount)}`,'Eliminar',()=>{const old={...b};S.budgets=S.budgets.filter(x=>x.id!==o.id);closeM();commit([]);toast('Presupuesto eliminado',()=>{S.budgets.push(old);commit([])})});
   q('#f').onsubmit=e=>{e.preventDefault();kb.close();const a=kb.amt();if(!(a>0))return q('#ferr').textContent='Escribe un límite mayor que cero.';
+   const yr=o.period==='year',tmpL=budLabel({...o,cats:[...sel]});
+   askBox(isNew?'¿Crear este presupuesto?':'¿Guardar los cambios?',`${esc(tmpL)} · ${fm(a)} ${yr?'anual':'mensual'}<br><small>Desde ${fromSel==='next'?(yr?'el próximo año':'el próximo mes'):(yr?'este año':'este mes')}</small>`,'Guardar',()=>saveIt(a),true)};
+  const saveIt=a=>{
    let nk=budNowKey(o.period);if(fromSel==='next')nk=o.period==='year'?String(+nk+1):nextM(nk);
    if(isNew)o.from=nk;
    else if(b.period!==o.period){delete o.hist;delete o.from;if(fromSel==='next'){o.hist={'0000':+b.amount};o.hist[nk]=a}}
    else if(+b.amount!==a){const h={...(b.hist||{'0000':+b.amount})};Object.keys(h).forEach(k=>{if(k>nk)delete h[k]});h[nk]=a;o.hist=h}
    Object.assign(o,{amount:a,wallet:q('#bw').value,cats:[...sel]});
-   const k=S.budgets.findIndex(x=>x.id===o.id);k<0?S.budgets.push(o):S.budgets[k]=o;closeM();commit([]);toast('Presupuesto guardado')}})}
+   const k=S.budgets.findIndex(x=>x.id===o.id);k<0?S.budgets.push(o):S.budgets[k]=o;closeM();commit([])}})}
 
 /* ---------- datos de ejemplo ---------- */
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -1175,7 +1178,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209220639';
+const BUILD='20261209221015';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
