@@ -246,7 +246,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .txf .txb label,.txf .txb .fl{gap:5px}
 .txf input:not([type=checkbox]),.txf select{height:44px}.txf .big input{height:56px;font-size:28px}.txf .csel{min-height:52px;padding:6px 12px}.txf .csel .bub,.txf .csel .cdot{width:36px;height:36px}
 .txf .txb>.err{min-height:0!important;margin:0}
-.be.txf .bamt input{height:56px}.be.txf .txb{gap:14px}
+.be.txf .bamt input{height:56px}.be.txf:not(.kpo):not(.kto) .kpan{height:auto}.be.txf .txb{gap:14px}
 .kpan{flex:none;height:calc(272px + env(safe-area-inset-bottom));margin:0 -22px;padding-bottom:env(safe-area-inset-bottom);background:var(--sf);border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end}
 .kpan>.act{position:static;margin:0;border:0;padding:12px 22px 14px;background:none;display:flex;gap:8px;align-items:center;flex-wrap:nowrap}.kpan>.act .btn.pri{min-width:130px;min-height:48px;font-size:17px}.kpan>.act .btn.ghost{padding:0 12px}
 .kt{display:none;flex:1;padding:10px 4px;user-select:none;-webkit-user-select:none}
@@ -1176,7 +1176,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209215712';
+const BUILD='20261209220059';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
