@@ -246,6 +246,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .txf .txb label,.txf .txb .fl{gap:5px}
 .txf input:not([type=checkbox]),.txf select{height:44px}.txf .big input{height:56px;font-size:28px}.txf .csel{min-height:52px;padding:6px 12px}.txf .csel .bub,.txf .csel .cdot{width:36px;height:36px}
 .txf .txb>.err{min-height:0!important;margin:0}
+.be.txf .bamt input{height:56px}.be.txf .txb{gap:14px}
 .kpan{flex:none;height:calc(272px + env(safe-area-inset-bottom));margin:0 -22px;padding-bottom:env(safe-area-inset-bottom);background:var(--sf);border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end}
 .kpan>.act{position:static;margin:0;border:0;padding:12px 22px 14px;background:none;display:flex;gap:8px;align-items:center;flex-wrap:nowrap}.kpan>.act .btn.pri{min-width:130px;min-height:48px;font-size:17px}.kpan>.act .btn.ghost{padding:0 12px}
 .kt{display:none;flex:1;padding:10px 4px;user-select:none;-webkit-user-select:none}
@@ -810,6 +811,40 @@ function calcEval(x){x=String(x||'').replace(/[+\-*\/]+$/,'');if(!x)return NaN;c
  const out=[];let i=0;let cur=num(tk[i++]);while(i<tk.length){const op=tk[i++],n=num(tk[i++]);if(op==='*')cur*=n;else if(op==='/')cur=n?cur/n:NaN;else{out.push(cur,op);cur=n}}out.push(cur);
  let r=out[0];for(let j=1;j<out.length;j+=2)r=out[j]==='+'?r+out[j+1]:r-out[j+1];return dec()===0?Math.round(r):Math.round(r*100)/100}
 function calcShow(x){return String(x||'').replace(/[\d,]+/g,n=>{const[a,b]=n.split(',');return(a?Number(a).toLocaleString('es-CL'):'0')+(b!==undefined?','+b:'')}).replace(/\*/g,' × ').replace(/\//g,' ÷ ').replace(/\+/g,' + ').replace(/-/g,' − ')}
+
+const KP_HTML=`<div class="kp" id="kp" tabindex="-1" autofocus><button type="button" data-k="C" class="op">C</button><button type="button" data-k="/" class="op">÷</button><button type="button" data-k="*" class="op">×</button><button type="button" data-k="B" class="op" aria-label="Borrar">${ico('delete')}</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="-" class="op">−</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="+" class="op">+</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="OK" class="ok">HECHO</button><button type="button" data-k="0">0</button><button type="button" data-k="00">00</button><button type="button" data-k="000">000</button></div>`;
+function kbPanel(act){return`<div class="kpan">${act}<div class="kt" id="kt"></div>${KP_HTML}</div>`}
+function kbInit(dl,o){const form=dl.querySelector('form'),fa=dl.querySelector(o.amt),fres=dl.querySelector(o.res),kp=dl.querySelector('#kp'),fn=o.txt&&dl.querySelector(o.txt),kt=dl.querySelector('#kt');
+ let expr=String(o.start||'').replace(/\./g,''),note=fn?fn.value:'',shift=false,sym=false,acc=false;
+ const blur=()=>{if(document.activeElement&&document.activeElement!==kp&&document.activeElement.blur)document.activeElement.blur()};
+ const kpShow=on=>{if(on)ktClose();form.classList.toggle('kpo',on);fa.classList.toggle('kfocus',on);if(on)blur()};
+ const kpDraw=()=>{fa.value=calcShow(expr);const hasOp=/[\d,][+\-*\/]/.test(expr),v=calcEval(expr);if(fres){fres.hidden=!hasOp||!(v>=0);if(hasOp&&v>=0)fres.textContent='= '+fm(v)}o.onAmt&&o.onAmt()};
+ const done=()=>{const a=dl.querySelector('.kpan>.act');setTimeout(()=>a&&a.scrollIntoView({block:'end',behavior:'smooth'}),30)};
+ const kpDone=()=>{const v=calcEval(expr);if(/[+\-*\/]/.test(expr)&&v>=0)expr=String(v).replace('.',',');kpDraw();kpShow(false);done()};
+ kp.addEventListener('pointerdown',e=>e.preventDefault());
+ kp.onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,last=expr.slice(-1),isOp=c=>'+-*/'.includes(c);if(navigator.vibrate)try{navigator.vibrate(5)}catch(_){}
+  if(k==='OK')return kpDone();
+  if(k==='C')expr='';else if(k==='B')expr=expr.slice(0,-1);
+  else if(isOp(k)){if(!expr)return;expr=isOp(last)?expr.slice(0,-1)+k:expr+k}
+  else{const seg=expr.split(/[+\-*\/]/).pop();if(seg==='0')expr=expr.slice(0,-1);if((seg+k).length>12)return;if((k==='000'||k==='00')&&!seg)expr+='0';else expr+=k}
+  kpDraw()};
+ fa.onclick=()=>kpShow(true);
+ const L1='qwertyuiop',L2='asdfghjklñ',L3='zxcvbnm',S1='1234567890',S2='-/:;()$&@"',S3=".,?!'#%";const AC={a:'á',e:'é',i:'í',o:'ó',u:'ú',A:'Á',E:'É',I:'Í',O:'Ó',U:'Ú'};
+ const ktDraw=()=>{const key=c=>{const v=sym?c:(shift?c.toUpperCase():c);return`<button type="button" data-t="${esc(v)}">${esc(v)}</button>`};
+  kt.innerHTML=`<div class="ktr">${(sym?S1:L1).split('').map(key).join('')}</div><div class="ktr">${(sym?S2:L2).split('').map(key).join('')}</div><div class="ktr">${sym?`<button type="button" class="kfn${acc?' on':''}" data-f="acc" aria-label="Tilde">´</button>`:`<button type="button" class="kfn${shift?' on':''}" data-f="shift" aria-label="Mayúscula">${ico('arrow-big-up')}</button>`}${(sym?S3:L3).split('').map(key).join('')}<button type="button" class="kfn" data-f="bs" aria-label="Borrar">${ico('delete')}</button></div><div class="ktr ktb"><button type="button" class="kfn" data-f="sym">${sym?'ABC':'123'}</button><button type="button" class="ksp" data-t=" ">espacio</button><button type="button" class="ok" data-f="ok">HECHO</button></div>`};
+ const ktSet=()=>{fn.value=note;fn.scrollLeft=fn.scrollWidth;o.onTxt&&o.onTxt()};
+ function ktClose(){form.classList.remove('kto');fn&&fn.classList.remove('kfocus')}
+ const ktOpen=()=>{if(form.classList.contains('kpo'))kpDone();shift=!note||/[.!?]\s$/.test(note);sym=false;acc=false;ktDraw();form.classList.add('kto');fn.classList.add('kfocus');blur();setTimeout(()=>fn.scrollIntoView({block:'nearest'}),30)};
+ if(fn){kt.addEventListener('pointerdown',e=>e.preventDefault());
+  kt.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(navigator.vibrate)try{navigator.vibrate(5)}catch(_){}const f=b.dataset.f;
+   if(f==='ok'){ktClose();done();return}if(f==='shift'){shift=!shift;ktDraw();return}if(f==='sym'){sym=!sym;ktDraw();return}if(f==='acc'){acc=!acc;if(acc)sym=false;ktDraw();return}
+   if(f==='bs'){note=[...note].slice(0,-1).join('');ktSet();return}
+   let c=b.dataset.t;if(c==null)return;if(acc&&AC[c])c=AC[c];acc=false;if(note.length>=(+fn.maxLength>0?+fn.maxLength:120))return;note+=c;const was=shift;shift=false;
+   if(/[.!?]\s$/.test(note))shift=true;ktSet();if(was||sym||shift||c===' '||kt.querySelector('.kfn.on'))ktDraw()};
+  fn.onclick=ktOpen}
+ form.addEventListener('click',e=>{if(e.target.closest('.kpan')||e.target===fa||e.target===fn)return;if(form.classList.contains('kpo'))kpDone();if(form.classList.contains('kto'))ktClose()},true);
+ if(o.open)kpShow(true);
+ return{amt:()=>calcEval(expr),close:()=>{if(form.classList.contains('kpo'))kpDone();ktClose()}}}
 function openTx(t,preset){
  if(!S.wallets.length){toast('Primero crea una billetera');openWallet();return}
  if(t&&t.tid){openTransfer(t.tid);return}
@@ -958,16 +993,17 @@ function openBudget(b){
  let fromSel='now';const isNew=!b,o=b?{...b,cats:[...b.cats]}:{id:uid(),name:'',cats:[],wallet:ui.wallet||'all',amount:'',period:'month',group:''};
  if(o.cats[0]===REST)o.cats=[...budCats(o)];
  const sel=new Set(o.cats);const open=new Set();
- modal(`<form class="mf be" id="f" novalidate>
+ modal(`<form class="mf be txf" id="f" novalidate><div class="txb">
  <div class="bh beh"><span id="bico"></span><span><h2 id="btitle">${isNew?'Nuevo presupuesto':esc(budLabel(o))}</h2><small class="mut">${isNew?'Define el límite y qué gastos cuenta':'Editar presupuesto'}</small></span><span></span></div>
  <label><span>Billetera</span><select id="bw">${S.wallets.map(w=>`<option value="${esc(w.id)}" ${o.wallet===w.id?'selected':''}>${esc(w.name)}</option>`).join('')}</select></label>
- <div class="fl"><span>Límite</span><div class="bamt"><input id="ba" inputmode="numeric" pattern="[0-9]*" value="${o.amount?esc(String(Math.round(o.amount))):''}" placeholder="0" autofocus><div class="seg" id="bp"><button type="button" data-v="month">Mensual</button><button type="button" data-v="year">Anual</button></div></div></div>
+ <div class="fl big"><span class="flh">Límite<small class="fres" id="bres" hidden></small></span><div class="bamt"><input id="ba" inputmode="none" readonly autocomplete="off" value="${o.amount?esc(Math.round(o.amount).toLocaleString('es-CL')):''}" placeholder="0"><div class="seg" id="bp"><button type="button" data-v="month">Mensual</button><button type="button" data-v="year">Anual</button></div></div></div>
  <div class="fl"><span>Aplicar desde</span><div class="seg" id="bfrom" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" data-v="now" class="on">Este mes</button><button type="button" data-v="next">Próximo mes</button></div></div>
  <div class="fl"><span>¿Qué gastos cuenta?</span><p class="bsumm" id="bsum"></p><div class="cklist" id="bck"></div></div>
- <label><span>Nombre (opcional)</span><input id="bn" maxlength="40" value="${esc(o.name)}" placeholder="Si lo dejas vacío, usa el nombre de la categoría"></label>
- <p class="err" id="ferr"></p>
- <div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div></form>`,dl=>{
+ <div class="fl"><span>Nombre (opcional)</span><input id="bn" maxlength="40" value="${esc(o.name)}" placeholder="Si lo dejas vacío, usa el de la categoría" inputmode="none" readonly autocomplete="off"></div>
+ <p class="err" id="ferr"></p></div>
+ ${kbPanel(`<div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div>`)}</form>`,dl=>{
   const q=x=>dl.querySelector(x);
+  const kb=kbInit(dl,{amt:'#ba',res:'#bres',txt:'#bn',start:o.amount?String(Math.round(o.amount)):'',open:isNew,onTxt:()=>draw()});
   if(!S.wallets.some(w=>w.id===o.wallet))o.wallet=(S.wallets[0]||{}).id||'all';q('#bw').value=o.wallet;
   const cats=()=>S.cats.filter(c=>!c.kind&&c.type==='exp'&&(o.wallet==='all'||!c.wallet||c.wallet===o.wallet));
   const allMode=()=>sel.size===0;
@@ -993,7 +1029,7 @@ function openBudget(b){
   q('#bw').onchange=()=>{o.wallet=q('#bw').value;sel.clear();open.clear();draw()};
   q('#bfrom').onclick=e=>{const x=e.target.closest('button');if(x){fromSel=x.dataset.v;draw()}};
   q('#bp').onclick=e=>{const x=e.target.closest('button');if(x){o.period=x.dataset.v;draw()}};
-  q('#bn').oninput=()=>draw();
+
   q('#bck').onclick=e=>{const tg=e.target.closest('[data-tg]');if(tg){const id=tg.dataset.tg;open.has(id)?open.delete(id):open.add(id);draw();return}
    const r=e.target.closest('.ckr');if(!r)return;
    if(r.dataset.all){sel.clear();draw();return}
@@ -1003,7 +1039,7 @@ function openBudget(b){
    else sel.has(id)?sel.delete(id):sel.add(id);
    draw()};
   const del=q('#fdel');if(del)del.onclick=()=>{const old={...b};S.budgets=S.budgets.filter(x=>x.id!==o.id);closeM();commit([]);toast('Presupuesto eliminado',()=>{S.budgets.push(old);commit([])})};
-  q('#f').onsubmit=e=>{e.preventDefault();const a=parseAmt(q('#ba').value);if(!(a>0))return q('#ferr').textContent='Escribe un límite mayor que cero.';
+  q('#f').onsubmit=e=>{e.preventDefault();kb.close();const a=kb.amt();if(!(a>0))return q('#ferr').textContent='Escribe un límite mayor que cero.';
    let nk=budNowKey(o.period);if(fromSel==='next')nk=o.period==='year'?String(+nk+1):nextM(nk);
    if(isNew)o.from=nk;
    else if(b.period!==o.period){delete o.hist;delete o.from;if(fromSel==='next'){o.hist={'0000':+b.amount};o.hist[nk]=a}}
@@ -1140,7 +1176,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209211223';
+const BUILD='20261209215712';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
