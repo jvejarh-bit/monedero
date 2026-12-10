@@ -81,6 +81,14 @@ svg.lucide{width:20px;height:20px;flex:none}
 .mpg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mpg button{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--sf2);color:var(--ink);font:inherit;font-size:16px;font-weight:600;cursor:pointer}.mpg button.cur{border-color:var(--pri);color:var(--pri)}.mpg button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .mpt{display:block;width:100%;margin-top:8px;height:40px;border:0;background:none;color:var(--pri);font:inherit;font-weight:700;cursor:pointer}
 .notop #view{padding-top:6px}
+.accs{padding:0}.acc+.acc{border-top:1px solid var(--line)}
+.acc>summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 16px;min-height:64px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.acc>summary::-webkit-details-marker{display:none}.acc>summary .wn b{display:block;font-size:16px}.acc>summary .wn small{display:block;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc>summary>svg{width:20px;height:20px;color:var(--mut);transition:transform .2s}.acc[open]>summary>svg{transform:rotate(180deg)}
+.acc>summary:active{background:var(--sf2)}
+.accb{padding:2px 16px 16px 68px;animation:accin .18s ease-out}@keyframes accin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.accb>p:first-child{margin-top:0}
+@media(max-width:420px){.accb{padding-left:16px}}
 
 .notop #wsel{display:none}.csticky{position:sticky;top:var(--toph,0px);z-index:6;box-shadow:0 -8px 0 var(--bg),0 4px 12px -6px rgb(0 0 0/.18)}.notop .top{border-bottom:0;background:var(--bg);padding-bottom:4px}
 #add #aico{display:inline-grid;place-items:center;line-height:0}#add #aico svg{display:block}
@@ -769,11 +777,15 @@ function cutHtml(){const t=today(),m=t.slice(0,7),c=cutInfo(),cm=cutsMap();
  ${ups.length?`<ul class="acl">${ups.map(([k,v])=>`<li><span><b>${cap(MES[+k.slice(5,7)-1])} ${k.slice(0,4)}</b><small>${v<=t?'Cerrado':'Cierra'} el ${esc(longD(v))}</small></span><button class="btn sm danger" data-act="cut-del" data-m="${esc(k)}">${v<=t?'Desactivar':'Quitar'}</button></li>`).join('')}</ul>`:''}
  <div class="row2" style="margin-top:12px">${c?'':`<button class="btn sm pri" data-act="cut-on">Cerrar el mes desde hoy</button>`}</div>
  <div class="fl" style="margin-top:14px"><span>Programar un cierre</span></div><div class="row2"><div class="mf" style="padding:0;flex:1 1 170px"><input type="date" id="cutDate" min="${esc(addDays(t,1))}"></div><button class="btn sm" data-act="cut-set">Programar</button></div></div>`}
+function setOpen(){try{return new Set(JSON.parse(localStorage.getItem('monedero.setopen')||'[]'))}catch(e){return new Set()}}
+function accWrap(id,icon,color,sub,html){const m=String(html||'').trim().match(/^<div class="card pad"><h2>([\s\S]*?)<\/h2>([\s\S]*)<\/div>$/);if(!m)return'';const op=setOpen().has(id);
+ return`<details class="acc" data-acc="${id}"${op?' open':''}><summary>${bub(icon,color,m[1])}<span class="wn"><b>${m[1]}</b><small>${sub}</small></span>${ico('chevron-down')}</summary><div class="accb">${m[2]}</div></details>`}
 function vSettings(){
  const orgRow=(k,i,c,t,sub)=>`<a class="wrow" href="#${k}">${bub(i,c,t)}<span class="wn"><b>${t}</b><small>${sub}</small></span><span></span>${ico('chevron-right')}</a>`;
- return`<div class="set"><section class="cgrp mobonly orgset">${orgRow('billeteras','wallet','#18924d','Billeteras',S.wallets.length+' billetera'+(S.wallets.length===1?'':'s'))}${orgRow('categorias','tags','#f97316','Categorías',(n=>n+(n===1?' categoría padre':' categorías padre'))(S.cats.filter(c=>!c.parent).length))}</section>${cutHtml()}<div class="card pad"><h2>Versión de la app</h2><p style="margin:0" class="mut">Versión ${esc(BUILD.slice(6,8)+'/'+BUILD.slice(4,6)+' '+BUILD.slice(8,10)+':'+BUILD.slice(10,12))}</p><div class="row2" style="margin-top:10px"><button class="btn sm" data-act="upd">Buscar actualización</button></div></div>${typeof shareHtml==='function'?shareHtml():''}
- <div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p class="mut" style="font-size:14px;margin:6px 0 0">Tus datos se guardan en tu cuenta (Firebase de Google) y no quedan en el teléfono: entra con la misma cuenta desde cualquier dispositivo. Solo tú puedes leerlos.</p><p style="margin:10px 0 0"><span class="mut" id="whoami"></span> <button class="btn sm" data-act="logout">Cerrar sesión</button></p></div>
- <div class="card pad"><h2>Empezar de nuevo</h2><div class="row2"><button class="btn sm" data-act="sample">Cargar datos de ejemplo</button><button class="btn sm danger" data-act="wipe">Borrar todos mis datos</button></div></div></div>`}
+ return`<div class="set"><section class="cgrp mobonly orgset">${orgRow('billeteras','wallet','#18924d','Billeteras',S.wallets.length+' billetera'+(S.wallets.length===1?'':'s'))}${orgRow('categorias','tags','#f97316','Categorías',(n=>n+(n===1?' categoría padre':' categorías padre'))(S.cats.filter(c=>!c.parent).length))}</section><div class="wsec">Configuración</div><section class="cgrp accs">${accWrap('cut','calendar-check','#2d9cdb',(()=>{const c=cutInfo(),cm=cutsMap(),m=today().slice(0,7);return c?'Mes cerrado desde el '+esc(longD(c.from)):cm[m]?'Cierra el '+esc(longD(cm[m])):'Sin cierre programado'})(),cutHtml())}${accWrap('ver','refresh-cw','#8b5cf6','Versión '+esc(BUILD.slice(6,8)+'/'+BUILD.slice(4,6)+' '+BUILD.slice(8,10)+':'+BUILD.slice(10,12)),`<div class="card pad"><h2>Versión de la app</h2><p style="margin:0" class="mut">Versión ${esc(BUILD.slice(6,8)+'/'+BUILD.slice(4,6)+' '+BUILD.slice(8,10)+':'+BUILD.slice(10,12))}</p><div class="row2" style="margin-top:10px"><button class="btn sm" data-act="upd">Buscar actualización</button></div></div>`)}${typeof shareHtml==='function'?accWrap('share','users','#f97316','Quién puede ver y anotar gastos',shareHtml()):''}
+ ${accWrap('data','cloud','#18924d','Firebase · cuenta de Google',`<div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p class="mut" style="font-size:14px;margin:6px 0 0">Tus datos se guardan en tu cuenta (Firebase de Google) y no quedan en el teléfono: entra con la misma cuenta desde cualquier dispositivo. Solo tú puedes leerlos.</p><p style="margin:10px 0 0"><span class="mut" id="whoami"></span> <button class="btn sm" data-act="logout">Cerrar sesión</button></p></div>`)}
+ ${accWrap('reset','rotate-ccw','#e5484d','Datos de ejemplo o borrar todo',`<div class="card pad"><h2>Empezar de nuevo</h2><div class="row2"><button class="btn sm" data-act="sample">Cargar datos de ejemplo</button><button class="btn sm danger" data-act="wipe">Borrar todos mis datos</button></div></div>`)}</section></div>`}
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.acc'))return;const s=setOpen();d.open?s.add(d.dataset.acc):s.delete(d.dataset.acc);try{localStorage.setItem('monedero.setopen',JSON.stringify([...s]))}catch(_){}},true);
 
 /* ---------- render ---------- */
 let booting=true;setTimeout(()=>{if(booting){booting=false;render()}},15000);
@@ -1175,12 +1187,13 @@ $('#view').addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.fi
  if(e.target.id==='curSel'){S.cur=e.target.value;commit([]);toast('Moneda cambiada a '+S.cur)}});
 $('#wpick').onchange=e=>{ui.wallet=e.target.value;try{localStorage.setItem('monedero.wallet',ui.wallet)}catch(_){}render()};
 $('#pprev').onclick=()=>shift(-1);$('#pnext').onclick=()=>shift(1);
-let mpkY=0;const mpkDraw=()=>{const a=ui.anchor.slice(0,7),cm=curMonth();$('#mpk').innerHTML=`<div class="mpy"><button type="button" data-y="-1" aria-label="Año anterior">${ico('chevron-left')}</button><b>${mpkY}</b><button type="button" data-y="1" aria-label="Año siguiente">${ico('chevron-right')}</button></div><div class="mpg">${MES.map((m,i)=>{const k=mpkY+'-'+String(i+1).padStart(2,'0');return`<button type="button" data-m="${k}" class="${k===a?'on':''}${k===cm?' cur':''}">${cap(m.slice(0,3))}</button>`}).join('')}</div><button type="button" class="mpt" data-today="1">Ir al mes actual</button>`};
+let mpkY=0,mpkMode='m';const mpkDraw=()=>{if(mpkMode==='y'){const a=+ui.anchor.slice(0,4),cy=+curMonth().slice(0,4),y0=mpkY-(((mpkY-cy)%12)+12)%12-4;$('#mpk').innerHTML=`<div class="mpy"><button type="button" data-y="-12" aria-label="Años anteriores">${ico('chevron-left')}</button><b>${y0} – ${y0+11}</b><button type="button" data-y="12" aria-label="Años siguientes">${ico('chevron-right')}</button></div><div class="mpg">${Array.from({length:12},(_,i)=>y0+i).map(y=>`<button type="button" data-yy="${y}" class="${y===a?'on':''}${y===cy?' cur':''}">${y}</button>`).join('')}</div><button type="button" class="mpt" data-today="1">Ir al año actual</button>`;return}const a=ui.anchor.slice(0,7),cm=curMonth();$('#mpk').innerHTML=`<div class="mpy"><button type="button" data-y="-1" aria-label="Año anterior">${ico('chevron-left')}</button><b>${mpkY}</b><button type="button" data-y="1" aria-label="Año siguiente">${ico('chevron-right')}</button></div><div class="mpg">${MES.map((m,i)=>{const k=mpkY+'-'+String(i+1).padStart(2,'0');return`<button type="button" data-m="${k}" class="${k===a?'on':''}${k===cm?' cur':''}">${cap(m.slice(0,3))}</button>`}).join('')}</div><button type="button" class="mpt" data-today="1">Ir al mes actual</button>`};
 const mpkClose=()=>{$('#mpk').hidden=true;document.removeEventListener('pointerdown',mpkOut,true)};
 function mpkOut(e){if(!e.target.closest('#mpk,#plab'))mpkClose()}
-$('#plab').onclick=()=>{const useM=ui.mode==='month'||ui.route==='presupuesto';if(!useM){ui.anchor=curAnchor();render();return}
- const m=$('#mpk');if(!m.hidden){mpkClose();return}mpkY=+ui.anchor.slice(0,4);mpkDraw();const per=$('#per'),top=$('.top');m.style.top=(per.offsetTop+per.offsetHeight+6)+'px';m.hidden=false;document.addEventListener('pointerdown',mpkOut,true)};
+$('#plab').onclick=()=>{const useM=ui.mode==='month'||ui.route==='presupuesto',useY=ui.mode==='year'&&ui.route!=='presupuesto';if(!useM&&!useY){ui.anchor=curAnchor();render();return}
+ const m=$('#mpk');if(!m.hidden){mpkClose();return}mpkMode=useY?'y':'m';mpkY=+ui.anchor.slice(0,4);mpkDraw();const per=$('#per'),top=$('.top');m.style.top=(per.offsetTop+per.offsetHeight+6)+'px';m.hidden=false;document.addEventListener('pointerdown',mpkOut,true)};
 $('#mpk').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.y){mpkY+=+b.dataset.y;mpkDraw();return}
+ if(b.dataset.yy){mpkClose();ui.anchor=b.dataset.yy+ui.anchor.slice(4);render();return}
  if(b.dataset.today){mpkClose();ui.anchor=curAnchor();render();return}if(b.dataset.m){mpkClose();ui.anchor=b.dataset.m+'-01';render()}};
 
 $('#pmode').onchange=e=>{ui.mode=e.target.value;render()};
@@ -1195,7 +1208,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209231255';
+const BUILD='20261209231946';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
