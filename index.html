@@ -348,7 +348,10 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:60;transition:transform .2s;max-width:calc(100vw - 32px);box-shadow:0 10px 30px rgb(0 0 0/.25)}
 #toast:not(.show){opacity:0;visibility:hidden;pointer-events:none}
 #toast.show{transform:translate(-50%,0)}
-#toast span{white-space:normal}#toast button{white-space:nowrap;background:none;border:0;color:var(--bg);font-weight:800;text-decoration:underline;min-height:36px}
+#toast span{white-space:normal}
+.ask{position:fixed;inset:0;z-index:300;background:rgb(0 0 0/.35);display:grid;place-items:center;padding:24px;opacity:0;transition:opacity .15s}.ask.in{opacity:1}
+.askb{background:var(--sf);border-radius:18px;padding:20px;width:min(340px,100%);box-shadow:0 20px 60px rgb(0 0 0/.3);text-align:center}.askb h3{margin:0 0 6px;font-size:18px}.askb p{margin:0 0 18px;color:var(--mut)}
+.aska{display:grid;grid-template-columns:1fr 1fr;gap:10px}.aska .btn{min-height:46px;justify-content:center}.aska .danger-pri{background:var(--exp);border-color:var(--exp);color:#fff}#toast button{white-space:nowrap;background:none;border:0;color:var(--bg);font-weight:800;text-decoration:underline;min-height:36px}
 .mobonly{display:none}
 @media(max-width:760px){
  .mobonly{display:revert}
@@ -373,7 +376,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
  #add:active{transform:scale(.9);box-shadow:0 4px 10px -2px color-mix(in srgb,var(--pri) 60%,transparent),inset 0 2px 4px rgb(0 0 0/.2)}
  #add #aico svg{width:32px;height:32px;stroke-width:2.5;filter:drop-shadow(0 1px 1px rgb(0 0 0/.25))}
  #add span+span{display:none}
- #toast{bottom:calc(140px + env(safe-area-inset-bottom));width:calc(100vw - 32px);justify-content:space-between}#toast span{flex:1;min-width:0}#toast button{white-space:nowrap;flex:none}
+ #toast{bottom:calc(140px + env(safe-area-inset-bottom));width:calc(100vw - 32px);justify-content:center;text-align:center;padding:10px 16px}#toast span{min-width:0}#toast button{white-space:nowrap;flex:none}
  .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
  .per{flex:1 1 100%}.per #plab{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.per .em{display:none}
  .wsel{flex:1 1 auto}
@@ -791,6 +794,8 @@ function moneyInput(el){if(!el)return;const f=()=>{const d=el.value.replace(/\D/
 function modal(html,mount){const m=$('#modal');if(!document.body.classList.contains('lock')){document.body.style.top=-window.scrollY+'px';document.body.classList.add('lock')}m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;m.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);mount&&mount(m.firstElementChild);m.querySelectorAll('#fa,#ba').forEach(moneyInput);const f=m.querySelector('[autofocus]')||m.querySelector('input:not([type=checkbox]),select');if(f){try{f.focus({preventScroll:true})}catch(e){f.focus()}if(document.activeElement!==f)setTimeout(()=>f.focus(),40)}}
 function closeM(){const m=$('#modal');m.hidden=true;m.innerHTML='';const y=-parseInt(document.body.style.top||'0');document.body.classList.remove('lock');document.body.style.top='';if(y)window.scrollTo(0,y)}
 let tT;function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button>Deshacer</button>':''}`;t.className='show';if(undo)t.querySelector('button').onclick=()=>{undo();t.className=''};clearTimeout(tT);tT=setTimeout(()=>t.className='',5500)}
+function askBox(title,text,ok,fn){const o=document.createElement('div');o.className='ask';o.innerHTML=`<div class="askb" role="alertdialog" aria-modal="true"><h3>${title}</h3><p>${text}</p><div class="aska"><button type="button" class="btn ghost" data-a="no">Cancelar</button><button type="button" class="btn pri danger-pri" data-a="ok">${ok}</button></div></div>`;document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add('in'));
+ const close=()=>{o.classList.remove('in');setTimeout(()=>o.remove(),150)};o.onclick=e=>{const b=e.target.closest('[data-a]');if(e.target===o||b&&b.dataset.a==='no')close();else if(b&&b.dataset.a==='ok'){close();fn()}}}
 function confirmBox(title,text,ok,fn){modal(`<div class="mf"><h2>${title}</h2><p style="margin:0">${text}</p><div class="act"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="ok" style="background:var(--exp);border-color:var(--exp)">${ok}</button></div></div>`,d=>d.querySelector('#ok').onclick=()=>{closeM();fn()})}
 const walletOpts=sel=>S.wallets.map(w=>`<option value="${esc(w.id)}" ${w.id===sel?'selected':''}>${esc(w.name)}</option>`).join('');
 const tabOf=c=>c.kind&&c.kind!=='tr'?'debt':c.type;
@@ -892,7 +897,7 @@ function openTx(t,preset){
   dl.querySelectorAll('[data-dd]').forEach(x=>x.onclick=()=>{const fd=dl.querySelector('#fd');fd.value=addDays(fd.value||today(),+x.dataset.dd);fd.dispatchEvent(new Event('input',{bubbles:true}))});
   showCut();dl.querySelector('#fd').addEventListener('change',showCut);dl.querySelector('#fd').addEventListener('input',showCut);
   dl.querySelector('#fw').onchange=()=>{drawCats();if(!d.cat)autoCat=false;suggest()};
-  const del=dl.querySelector('#fdel');if(del)del.onclick=()=>{const old=S.tx.find(x=>x.id===d.id);S.tx=S.tx.filter(x=>x.id!==d.id);closeM();commit([old.date]);toast('Gasto eliminado',()=>{S.tx.push(old);commit([old.date])})};
+  const del=dl.querySelector('#fdel');if(del)del.onclick=()=>askBox('¿Eliminar este gasto?',`${esc(catById(d.cat).name)} · ${fm(d.amount)}`,'Eliminar',()=>{const old=S.tx.find(x=>x.id===d.id);S.tx=S.tx.filter(x=>x.id!==d.id);closeM();commit([old.date]);toast('Gasto eliminado',()=>{S.tx.push(old);commit([old.date])})});
   dl.querySelector('#f').onsubmit=e=>{e.preventDefault();const err=dl.querySelector('#ferr');
    const amount=calcEval(expr),date=dl.querySelector('#fd').value,w=dl.querySelector('#fw').value,who=d.with||'';
    if(!(amount>0))return err.textContent='Escribe un monto mayor que cero.';
@@ -1135,7 +1140,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209210927';
+const BUILD='20261209211223';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
