@@ -372,10 +372,10 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
  .empty{padding-bottom:28px}
  #add{position:fixed;right:18px;bottom:calc(76px + max(2px,env(safe-area-inset-bottom) - 22px));width:62px;height:62px;padding:0;border:0;border-radius:50%;z-index:21;display:grid;place-items:center;
   background:radial-gradient(circle at 32% 26%,color-mix(in srgb,var(--pri) 55%,#fff) 0,var(--pri) 46%,color-mix(in srgb,var(--pri) 78%,#000) 100%);
-  box-shadow:0 10px 22px -4px color-mix(in srgb,var(--pri) 70%,transparent),0 3px 8px rgb(0 0 0/.18),inset 0 1px 1px rgb(255 255 255/.45),inset 0 -2px 4px rgb(0 0 0/.15);
+  box-shadow:0 2px 6px rgb(0 0 0/.22),inset 0 1px 1px rgb(255 255 255/.45),inset 0 -2px 4px rgb(0 0 0/.15);
   transition:transform .12s ease,box-shadow .12s ease;-webkit-tap-highlight-color:transparent}
  #add:hover{filter:none}
- #add:active{transform:scale(.9);box-shadow:0 4px 10px -2px color-mix(in srgb,var(--pri) 60%,transparent),inset 0 2px 4px rgb(0 0 0/.2)}
+ #add:active{transform:scale(.9);box-shadow:0 1px 3px rgb(0 0 0/.2),inset 0 2px 4px rgb(0 0 0/.2)}
  #add #aico svg{width:32px;height:32px;stroke-width:2.5;filter:drop-shadow(0 1px 1px rgb(0 0 0/.25))}
  #add span+span{display:none}
  #toast{bottom:calc(140px + env(safe-area-inset-bottom));width:calc(100vw - 32px);justify-content:center;text-align:center;padding:10px 16px}#toast span{min-width:0}#toast button{white-space:nowrap;flex:none}
@@ -620,7 +620,7 @@ function vTx(){
  h+=`<div class="cwal" role="tablist" aria-label="Agrupar"><button class="${ui.group==='date'?'on':''}" data-act="group" data-v="date">Por fecha</button><button class="${ui.group==='cat'?'on':''}" data-act="group" data-v="cat">Por categoría</button></div>${cf?`<div style="margin:-6px 0 10px"><button class="chip" data-act="clearcat">${esc(cf.name)} ${ico('x')}</button></div>`:''}`;
  if(!list.length)return h+emptyBox(ui.q||cf?'Nada coincide con tu búsqueda':'Sin transacciones en este período',ui.q||cf?'Prueba otra palabra o quita el filtro.':'Anota tu primer gasto, o cambia de período con las flechas de arriba.',`<button class="btn pri" data-act="add">${ico('plus')}Agregar gasto</button>`);
  const row=(t,showDate)=>{const c=catById(t.cat),fut=t.date>today(),sub=[showDate?dayName(t.date)+' '+pd(t.date).getDate()+' '+MES[pd(t.date).getMonth()].slice(0,3):'',t.note,t.with?'con '+t.with:'',ui.wallet==='all'?walById(t.wallet).name:''].filter(Boolean).map(esc).join(' · ');
-  return`<button class="row${fut?' fut':''}" data-act="tx" data-id="${esc(t.id)}">${bub(c.icon,c.color,c.name,'sm')}<span class="rt"><b>${esc(c.name)}${fut?'<span class="tag">Programada</span>':''}${t.excl?'<span class="tag">Fuera de informes</span>':''}</b><small>${sub||'&nbsp;'}</small></span><span class="amt">${fm(t.amount)}</span></button>`};
+  return`<button class="row${fut?' fut':''}" data-act="tx" data-id="${esc(t.id)}">${bub(c.icon,c.color,c.name,'sm')}<span class="rt"><b>${esc(c.name)}${fut?'<span class="tag">Programada</span>':''}${t.excl?'<span class="tag">Fuera de informes</span>':''}</b>${sub?`<small>${sub}</small>`:''}</span><span class="amt">${fm(t.amount)}</span></button>`};
  if(ui.group==='date'){const g={};list.forEach(t=>(g[t.date]??=[]).push(t));
   h+=Object.keys(g).sort().reverse().map(d=>{const D=pd(d),tot=g[d].reduce((a,t)=>a+sgn(t)*t.amount,0);
    const dn=dayName(d),lab=(dn==='Hoy'||dn==='Ayer'||dn==='Mañana'?dn+' · ':dn+' ')+D.getDate()+' de '+MES[D.getMonth()];return`<div class="dsec"><b>${esc(lab)}</b><span>${fm(-tot)}</span></div><section class="cgrp day">${g[d].map(t=>row(t)).join('')}</section>`}).join('')}
@@ -1180,7 +1180,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209223430';
+const BUILD='20261209224232';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
