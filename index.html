@@ -370,7 +370,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
  html,body{height:100%;overflow:hidden}
  html,body{overscroll-behavior:none}
  main{height:calc(100dvh - 66px - max(2px,env(safe-area-inset-bottom) - 22px));display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
- main>.top{padding-top:max(20px,calc(env(safe-area-inset-top) + 10px))!important;position:relative;flex:none;backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
+ main>.top{padding-top:max(21px,calc(env(safe-area-inset-top) + 11px))!important;position:relative;flex:none;backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
  main>#view{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch;width:100%;max-width:none;padding-bottom:20px}
  .csticky{top:0}
  #view{padding-bottom:12px}
@@ -1187,7 +1187,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209230046';
+const BUILD='20261209230154';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
