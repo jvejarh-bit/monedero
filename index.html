@@ -901,7 +901,7 @@ function openTx(t,preset){
    let fdate=date,fnote=dl.querySelector('#fn').value.trim();const tg=isNew&&cutTarget(date);if(tg){fdate=tg;fnote=(fnote?fnote+' · ':'')+'comprado el '+dmy(date)}
    const old=S.tx.find(x=>x.id===d.id);const n={...d,amount,date:fdate,wallet:w,note:fnote.slice(0,120),with:who,excl:!!d.excl};
    if(isNew)stickyDate=date!==defTxDate()?{d:date,t:Date.now()}:null;
-   S.tx=S.tx.filter(x=>x.id!==d.id).concat(n);closeM();commit([fdate,old&&old.date]);toast(isNew?(tg?'Gasto guardado el '+longD(tg):'Gasto guardado'):'Cambios guardados')}
+   S.tx=S.tx.filter(x=>x.id!==d.id).concat(n);closeM();commit([fdate,old&&old.date]);if(tg)toast('Gasto guardado el '+longD(tg))}
  })}
 
 function openTransfer(tid){
@@ -1135,7 +1135,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209151824';
+const BUILD='20261209210651';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
