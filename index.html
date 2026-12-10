@@ -813,8 +813,10 @@ function route(){let h=location.hash.slice(1);if(h==='nuevo'){wantNew=true;h='tr
 
 /* ---------- diálogos ---------- */
 function moneyInput(el){if(!el)return;const f=()=>{const d=el.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');el.value=d?Number(d).toLocaleString('es-CL'):''};f();el.addEventListener('input',f)}
-function modal(html,mount){const m=$('#modal');if(!document.body.classList.contains('lock')&&!matchMedia('(max-width:760px)').matches){document.body.style.top=-window.scrollY+'px';document.body.classList.add('lock')}m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;m.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);mount&&mount(m.firstElementChild);m.querySelectorAll('#fa,#ba').forEach(moneyInput);const f=m.querySelector('[autofocus]')||m.querySelector('input:not([type=checkbox]),select');if(f){try{f.focus({preventScroll:true})}catch(e){f.focus()}if(document.activeElement!==f)setTimeout(()=>f.focus(),40)}}
-function closeM(){const m=$('#modal');m.hidden=true;m.innerHTML='';const y=-parseInt(document.body.style.top||'0');document.body.classList.remove('lock');document.body.style.top='';if(y)window.scrollTo(0,y)}
+function sIn(el,block){if(!el)return;let p=el.parentElement;while(p&&p!==document.body&&p!==document.documentElement){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight)break;p=p.parentElement}if(!p||p===document.body||p===document.documentElement)return;const r=el.getBoundingClientRect(),q=p.getBoundingClientRect();if(block==='center')p.scrollTop+=r.top-q.top-(q.height-r.height)/2;else if(r.top<q.top)p.scrollTop-=q.top-r.top;else if(r.bottom>q.bottom)p.scrollTop+=r.bottom-q.bottom}
+function rootTop(){if(matchMedia('(max-width:760px)').matches){try{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}catch(e){}}}
+function modal(html,mount){const m=$('#modal');if(!document.body.classList.contains('lock')&&!matchMedia('(max-width:760px)').matches){document.body.style.top=-window.scrollY+'px';document.body.classList.add('lock')}m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;m.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);mount&&mount(m.firstElementChild);m.querySelectorAll('#fa,#ba').forEach(moneyInput);const f=m.querySelector('[autofocus]')||m.querySelector('input:not([type=checkbox]),select');if(f){try{f.focus({preventScroll:true})}catch(e){f.focus()}if(document.activeElement!==f)setTimeout(()=>{try{f.focus({preventScroll:true})}catch(e){}rootTop()},40)}}
+function closeM(){const m=$('#modal');m.hidden=true;m.innerHTML='';const y=-parseInt(document.body.style.top||'0');document.body.classList.remove('lock');document.body.style.top='';if(y)window.scrollTo(0,y);rootTop()}
 let tT;function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button>Deshacer</button>':''}`;t.className='show';if(undo)t.querySelector('button').onclick=()=>{undo();t.className=''};clearTimeout(tT);tT=setTimeout(()=>t.className='',5500);
  const shownAt=Date.now(),off=e=>{if(Date.now()-shownAt<250)return;if(e.target.closest&&e.target.closest('#toast button'))return;t.className='';clearTimeout(tT);document.removeEventListener('pointerdown',off,true)};
  document.removeEventListener('pointerdown',toast._off||(()=>{}),true);toast._off=off;document.addEventListener('pointerdown',off,true)}
@@ -842,7 +844,7 @@ function kbInit(dl,o){const form=dl.querySelector('form'),fa=dl.querySelector(o.
  const blur=()=>{if(document.activeElement&&document.activeElement!==kp&&document.activeElement.blur)document.activeElement.blur()};
  const kpShow=on=>{if(on)ktClose();form.classList.toggle('kpo',on);fa.classList.toggle('kfocus',on);if(on)blur()};
  const kpDraw=()=>{fa.value=calcShow(expr);const hasOp=/[\d,][+\-*\/]/.test(expr),v=calcEval(expr);if(fres){fres.hidden=!hasOp||!(v>=0);if(hasOp&&v>=0)fres.textContent='= '+fm(v)}o.onAmt&&o.onAmt()};
- const done=()=>{const a=dl.querySelector('.kpan>.act');setTimeout(()=>a&&a.scrollIntoView({block:'end',behavior:'smooth'}),30)};
+ const done=()=>{const a=dl.querySelector('.kpan>.act');;};
  const kpDone=()=>{const v=calcEval(expr);if(/[+\-*\/]/.test(expr)&&v>=0)expr=String(v).replace('.',',');kpDraw();kpShow(false);done()};
  kp.addEventListener('pointerdown',e=>e.preventDefault());
  kp.onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,last=expr.slice(-1),isOp=c=>'+-*/'.includes(c);if(navigator.vibrate)try{navigator.vibrate(5)}catch(_){}
@@ -857,7 +859,7 @@ function kbInit(dl,o){const form=dl.querySelector('form'),fa=dl.querySelector(o.
   kt.innerHTML=`<div class="ktr">${(sym?S1:L1).split('').map(key).join('')}</div><div class="ktr">${(sym?S2:L2).split('').map(key).join('')}</div><div class="ktr">${sym?`<button type="button" class="kfn${acc?' on':''}" data-f="acc" aria-label="Tilde">´</button>`:`<button type="button" class="kfn${shift?' on':''}" data-f="shift" aria-label="Mayúscula">${ico('arrow-big-up')}</button>`}${(sym?S3:L3).split('').map(key).join('')}<button type="button" class="kfn" data-f="bs" aria-label="Borrar">${ico('delete')}</button></div><div class="ktr ktb"><button type="button" class="kfn" data-f="sym">${sym?'ABC':'123'}</button><button type="button" class="ksp" data-t=" ">espacio</button><button type="button" class="ok" data-f="ok">HECHO</button></div>`};
  const ktSet=()=>{fn.value=note;fn.scrollLeft=fn.scrollWidth;o.onTxt&&o.onTxt()};
  function ktClose(){form.classList.remove('kto');fn&&fn.classList.remove('kfocus')}
- const ktOpen=()=>{if(form.classList.contains('kpo'))kpDone();shift=!note||/[.!?]\s$/.test(note);sym=false;acc=false;ktDraw();form.classList.add('kto');fn.classList.add('kfocus');blur();setTimeout(()=>fn.scrollIntoView({block:'nearest'}),30)};
+ const ktOpen=()=>{if(form.classList.contains('kpo'))kpDone();shift=!note||/[.!?]\s$/.test(note);sym=false;acc=false;ktDraw();form.classList.add('kto');fn.classList.add('kfocus');blur();setTimeout(()=>sIn(fn),30)};
  if(fn){kt.addEventListener('pointerdown',e=>e.preventDefault());
   kt.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(navigator.vibrate)try{navigator.vibrate(5)}catch(_){}const f=b.dataset.f;
    if(f==='ok'){ktClose();done();return}if(f==='shift'){shift=!shift;ktDraw();return}if(f==='sym'){sym=!sym;ktDraw();return}if(f==='acc'){acc=!acc;if(acc)sym=false;ktDraw();return}
@@ -888,7 +890,7 @@ function openTx(t,preset){
   let expr=amtStr.replace(/\./g,'');
   const kpShow=on=>{if(on)ktClose();form.classList.toggle('kpo',on);fa.classList.toggle('kfocus',on);if(on&&document.activeElement&&document.activeElement!==kp&&document.activeElement.blur)document.activeElement.blur()};
   const kpDraw=()=>{dl.querySelector('#ferr').textContent='';fa.value=calcShow(expr);const hasOp=/[\d,][+\-*\/]/.test(expr);const v=calcEval(expr);fres.hidden=!hasOp||!(v>=0);if(hasOp&&v>=0)fres.textContent='= '+fm(v);fa.dispatchEvent(new Event('amt'))};
-  const kpDone=()=>{const v=calcEval(expr);if(/[+\-*\/]/.test(expr)&&v>=0)expr=String(v).replace('.',',');kpDraw();kpShow(false);setTimeout(()=>{const a=dl.querySelector('.act');a&&a.scrollIntoView({block:'end',behavior:'smooth'})},30)};
+  const kpDone=()=>{const v=calcEval(expr);if(/[+\-*\/]/.test(expr)&&v>=0)expr=String(v).replace('.',',');kpDraw();kpShow(false);;};
   kp.addEventListener('pointerdown',e=>e.preventDefault());
   kp.onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,last=expr.slice(-1),isOp=c=>'+-*/'.includes(c);
    if(navigator.vibrate)try{navigator.vibrate(5)}catch(_){}
@@ -907,12 +909,12 @@ function openTx(t,preset){
    const r1=(sym?S1:L1).split('').map(key).join(''),r2=(sym?S2:L2).split('').map(key).join(''),r3=(sym?S3:L3).split('').map(key).join('');
    kt.innerHTML=`<div class="ktr">${r1}</div><div class="ktr">${r2}</div><div class="ktr">${sym?`<button type="button" class="kfn${acc?' on':''}" data-f="acc" aria-label="Tilde">´</button>`:`<button type="button" class="kfn${shift?' on':''}" data-f="shift" aria-label="Mayúscula">${ico('arrow-big-up')}</button>`}${r3}<button type="button" class="kfn" data-f="bs" aria-label="Borrar">${ico('delete')}</button></div><div class="ktr ktb"><button type="button" class="kfn" data-f="sym">${sym?'ABC':'123'}</button><button type="button" class="ksp" data-t=" ">espacio</button><button type="button" class="ok" data-f="ok">HECHO</button></div>`};
   const ktSet=()=>{fn.value=note;fn.scrollLeft=fn.scrollWidth};
-  const ktOpen=()=>{if(form.classList.contains('kpo'))kpDone();shift=!note||/[.!?]\s$/.test(note);sym=false;acc=false;ktDraw();form.classList.add('kto');fn.classList.add('kfocus');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();setTimeout(()=>fn.scrollIntoView({block:'nearest'}),30)};
+  const ktOpen=()=>{if(form.classList.contains('kpo'))kpDone();shift=!note||/[.!?]\s$/.test(note);sym=false;acc=false;ktDraw();form.classList.add('kto');fn.classList.add('kfocus');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();setTimeout(()=>sIn(fn),30)};
   function ktClose(){form.classList.remove('kto');fn.classList.remove('kfocus')}
   kt.addEventListener('pointerdown',e=>e.preventDefault());
   kt.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(navigator.vibrate)try{navigator.vibrate(5)}catch(_){}
    const f=b.dataset.f;
-   if(f==='ok'){ktClose();setTimeout(()=>{const a=dl.querySelector('.act');a&&a.scrollIntoView({block:'end',behavior:'smooth'})},30);return}
+   if(f==='ok'){ktClose();;;return}
    if(f==='shift'){shift=!shift;ktDraw();return}
    if(f==='sym'){sym=!sym;ktDraw();return}
    if(f==='acc'){acc=!acc;if(acc)sym=false;ktDraw();return}
@@ -948,8 +950,8 @@ function openTx(t,preset){
    const close=()=>{pk.classList.remove('in');setTimeout(()=>pk.remove(),200)};
    pk.querySelector('.cpb').onclick=close;
    pk.querySelector('.cpl').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;d.cat=b.dataset.id;autoCat=false;sugEl.hidden=true;drawCats();close();
-    const act=dl.querySelector('.act');setTimeout(()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();act&&act.scrollIntoView({behavior:'smooth',block:'end'})},220)};
-   const on=pk.querySelector('.cpr.on');if(on)setTimeout(()=>on.scrollIntoView({block:'center'}),30)};
+    const act=dl.querySelector('.act');setTimeout(()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();0},220)};
+   const on=pk.querySelector('.cpr.on');if(on)setTimeout(()=>sIn(on,'center'),30)};
   dl.querySelector('#fcs').onclick=()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();openPick()};
   const cutEl=dl.querySelector('#fcut'),showCut=()=>{if(!cutEl)return;const fdv=dl.querySelector('#fd').value,tg=cutTarget(fdv),cf=tg&&cutsMap()[fdv.slice(0,7)];cutEl.hidden=!tg;if(tg)cutEl.innerHTML=`Mes cerrado desde el ${esc(longD(cf))}: este gasto se registrará el <b>${esc(longD(tg))}</b> (la fecha real queda en la nota).`};
   dl.querySelectorAll('[data-dd]').forEach(x=>x.onclick=()=>{const fd=dl.querySelector('#fd');fd.value=addDays(fd.value||today(),+x.dataset.dd);fd.dispatchEvent(new Event('input',{bubbles:true}))});
@@ -1208,7 +1210,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209234919';
+const BUILD='20261209235205';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
