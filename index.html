@@ -246,7 +246,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .txf .txb label,.txf .txb .fl{gap:5px}
 .txf input:not([type=checkbox]),.txf select{height:44px}.txf .big input{height:56px;font-size:28px}.txf .csel{min-height:52px;padding:6px 12px}.txf .csel .bub,.txf .csel .cdot{width:36px;height:36px}
 .txf .txb>.err{min-height:0!important;margin:0}
-.be.txf .bamt input{height:56px}.be.txf:not(.kpo):not(.kto) .kpan{height:auto}.be.txf .txb{gap:14px}
+.be.txf .bamt input{height:56px}.be.txf>.beh{flex:none;padding-bottom:12px;border-bottom:1px solid var(--line);margin:0 -22px 12px;padding-left:22px;padding-right:22px}.bvl{justify-items:end;text-align:right}.be.txf:not(.kpo):not(.kto) .kpan{height:auto}.be.txf .txb{gap:14px}
 .kpan{flex:none;height:calc(250px + max(0px,env(safe-area-inset-bottom) - 16px));margin:0 -22px;padding-bottom:max(0px,env(safe-area-inset-bottom) - 16px);background:var(--sf);border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end}
 .kpan>.act{position:static;margin:0;border:0;padding:12px 22px 14px;background:none;display:flex;gap:8px;align-items:center;flex-wrap:nowrap}.kpan>.act .btn.pri{min-width:130px;min-height:48px;font-size:17px}.kpan>.act .btn.ghost{padding:0 12px}
 .kt{display:none;flex:1;padding:10px 4px;user-select:none;-webkit-user-select:none}
@@ -710,7 +710,7 @@ function openBudgetView(b0){
  modal(`<div class="mf bview"><div class="bh">${budIcon(b)}<span><h2>${esc(budLabel(b))}</h2><small class="mut">${esc(per)}${b.wallet!=='all'?' · '+esc(walById(b.wallet).name):''}</small></span><span></span></div>
  <div class="bstats" style="margin:4px 0"><div><b>${fm(b.amount)}</b><small>Presupuesto</small></div><div><b>${fm(sp)}</b><small>Gastado</small></div><div><b class="${left<0?'exp':''}">${fm(Math.abs(left))}</b><small>${left<0?'Excedido':'Quedan'}</small></div></div>
  ${q.isCur&&left>0&&b.period==='month'&&q.daysLeft>0?`<p class="mut" style="margin:0;font-size:14px">Puedes gastar ${fm(left/q.daysLeft)} al día durante los ${q.daysLeft} días que quedan.</p>`:''}
- <div class="fl"><span>Gastado por categoría</span></div>
+ <div class="fl bvl"><span>Gastado por categoría</span></div>
  <ul class="cl">${rows.length?rows.map(([id,v])=>{const c=catById(id);return`<li><button data-bc="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/(sp||1)*100)}%</em></span><b>${fm(v)}</b></button></li>`}).join(''):'<li class="mut" style="padding:8px 4px">Aún no hay gastos en este período.</li>'}</ul>
  <div class="act"><span class="sp"></span><button type="button" class="btn ghost" data-close>Cerrar</button><button type="button" class="btn" id="bedit">${ico('pencil')}Editar</button></div></div>`,dl=>{
   dl.querySelector('#bedit').onclick=()=>{closeM();openBudget(b0)};
@@ -995,8 +995,7 @@ function openBudget(b){
  let fromSel='now';const isNew=!b,o=b?{...b,cats:[...b.cats]}:{id:uid(),name:'',cats:[],wallet:ui.wallet||'all',amount:'',period:'month',group:''};
  if(o.cats[0]===REST)o.cats=[...budCats(o)];
  const sel=new Set(o.cats);const open=new Set();
- modal(`<form class="mf be txf" id="f" novalidate><div class="txb">
- <div class="bh beh"><span id="bico"></span><span><h2 id="btitle">${isNew?'Nuevo presupuesto':esc(budLabel(o))}</h2><small class="mut">${isNew?'Define el límite y qué gastos cuenta':'Editar presupuesto'}</small></span><span></span></div>
+ modal(`<form class="mf be txf" id="f" novalidate><div class="bh beh"><span id="bico"></span><span><h2 id="btitle">${isNew?'Nuevo presupuesto':esc(budLabel(o))}</h2><small class="mut">${isNew?'Define el límite y qué gastos cuenta':'Editar presupuesto'}</small></span><span></span></div><div class="txb">
  <label><span>Billetera</span><select id="bw">${S.wallets.map(w=>`<option value="${esc(w.id)}" ${o.wallet===w.id?'selected':''}>${esc(w.name)}</option>`).join('')}</select></label>
  <div class="fl big"><span class="flh">Límite<small class="fres" id="bres" hidden></small></span><div class="bamt"><input id="ba" inputmode="none" readonly autocomplete="off" value="${o.amount?esc(Math.round(o.amount).toLocaleString('es-CL')):''}" placeholder="0"><div class="seg" id="bp"><button type="button" data-v="month">Mensual</button><button type="button" data-v="year">Anual</button></div></div></div>
  <div class="fl"><span>Aplicar desde</span><div class="seg" id="bfrom" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" data-v="now" class="on">Este mes</button><button type="button" data-v="next">Próximo mes</button></div></div>
@@ -1180,7 +1179,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209222334';
+const BUILD='20261209222700';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
