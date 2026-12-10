@@ -242,7 +242,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .mf.kpo .kp{display:grid}.mf.kpo .kpan>.act,.mf.kto .kpan>.act{display:none}
 .dlg:has(.txf){height:min(calc(100dvh - 14px),860px);max-height:none;display:flex;flex-direction:column;overflow:clip}
 .dlg .mf.txf{flex:1;min-height:0;display:flex;flex-direction:column;gap:0;padding-bottom:0}
-.txf .txb{flex:1;min-height:0;overflow-y:auto;display:grid;align-content:start;gap:12px;padding-bottom:8px}
+.txf .txb{flex:1;min-height:0;overflow-y:auto;display:grid;align-content:start;gap:12px;margin:0 -22px;padding:0 22px 8px}
 .txf .txb label,.txf .txb .fl{gap:5px}
 .txf input:not([type=checkbox]),.txf select{height:44px}.txf .big input{height:56px;font-size:28px}.txf .csel{min-height:52px;padding:6px 12px}.txf .csel .bub,.txf .csel .cdot{width:36px;height:36px}
 .txf .txb>.err{min-height:0!important;margin:0}
@@ -999,11 +999,10 @@ function openBudget(b){
  <div class="fl big"><span class="flh">Límite<small class="fres" id="bres" hidden></small></span><div class="bamt"><input id="ba" inputmode="none" readonly autocomplete="off" value="${o.amount?esc(Math.round(o.amount).toLocaleString('es-CL')):''}" placeholder="0"><div class="seg" id="bp"><button type="button" data-v="month">Mensual</button><button type="button" data-v="year">Anual</button></div></div></div>
  <div class="fl"><span>Aplicar desde</span><div class="seg" id="bfrom" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" data-v="now" class="on">Este mes</button><button type="button" data-v="next">Próximo mes</button></div></div>
  <div class="fl"><span>¿Qué gastos cuenta?</span><p class="bsumm" id="bsum"></p><div class="cklist" id="bck"></div></div>
- <div class="fl"><span>Nombre (opcional)</span><input id="bn" maxlength="40" value="${esc(o.name)}" placeholder="Si lo dejas vacío, usa el de la categoría" inputmode="none" readonly autocomplete="off"></div>
- <p class="err" id="ferr"></p></div>
+  <p class="err" id="ferr"></p></div>
  ${kbPanel(`<div class="act">${isNew?'':`<button type="button" class="btn ghost danger" id="fdel">${ico('trash-2')}<span class="dtxt">Eliminar</span></button>`}<span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></div>`)}</form>`,dl=>{
   const q=x=>dl.querySelector(x);
-  const kb=kbInit(dl,{amt:'#ba',res:'#bres',txt:'#bn',start:o.amount?String(Math.round(o.amount)):'',open:isNew,onTxt:()=>draw()});
+  const kb=kbInit(dl,{amt:'#ba',res:'#bres',start:o.amount?String(Math.round(o.amount)):'',open:isNew});
   if(!S.wallets.some(w=>w.id===o.wallet))o.wallet=(S.wallets[0]||{}).id||'all';q('#bw').value=o.wallet;
   const cats=()=>S.cats.filter(c=>!c.kind&&c.type==='exp'&&(o.wallet==='all'||!c.wallet||c.wallet===o.wallet));
   const allMode=()=>sel.size===0;
@@ -1023,7 +1022,7 @@ function openBudget(b){
    q('#bck').innerHTML=h;
    const names=[...sel].map(id=>catById(id).name+(kidsOf(id).length?' completo':''));
    q('#bsum').innerHTML=allMode()?`Incluye <b>todo</b> lo que gastes en ${esc(wn)}.`:`Incluye: <b>${esc(names.join(', '))}</b>`;
-   const tmp={...o,cats:[...sel]};q('#bico').innerHTML=budIcon(tmp);if(!isNew)q('#btitle').textContent=q('#bn').value.trim()||budLabel({...tmp,name:''});
+   const tmp={...o,cats:[...sel]};q('#bico').innerHTML=budIcon(tmp);if(!isNew)q('#btitle').textContent=budLabel({...tmp,name:o.name||''});
   };
   draw();
   q('#bw').onchange=()=>{o.wallet=q('#bw').value;sel.clear();open.clear();draw()};
@@ -1044,7 +1043,7 @@ function openBudget(b){
    if(isNew)o.from=nk;
    else if(b.period!==o.period){delete o.hist;delete o.from;if(fromSel==='next'){o.hist={'0000':+b.amount};o.hist[nk]=a}}
    else if(+b.amount!==a){const h={...(b.hist||{'0000':+b.amount})};Object.keys(h).forEach(k=>{if(k>nk)delete h[k]});h[nk]=a;o.hist=h}
-   Object.assign(o,{amount:a,name:q('#bn').value.trim(),wallet:q('#bw').value,cats:[...sel]});
+   Object.assign(o,{amount:a,wallet:q('#bw').value,cats:[...sel]});
    const k=S.budgets.findIndex(x=>x.id===o.id);k<0?S.budgets.push(o):S.budgets[k]=o;closeM();commit([]);toast('Presupuesto guardado')}})}
 
 /* ---------- datos de ejemplo ---------- */
@@ -1176,7 +1175,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261209220059';
+const BUILD='20261209220639';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
