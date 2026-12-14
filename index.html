@@ -502,10 +502,20 @@ let noLocal=false,colRef=()=>db.collection('data/users/'+me);
 function saveLocal(){if(noLocal)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function loadLocal(){try{const r=localStorage.getItem(LS);if(r)return norm(JSON.parse(r))}catch(e){}return null}
 const monthsOf=list=>new Set(list.map(t=>t.date.slice(0,7)));
+/* protección: por 30 s, una copia atrasada del servidor no puede deshacer cambios recién hechos en estos meses */
+const recent={};
+function protectMonths(ms){const now=Date.now();ms.forEach(m=>{if(!m)return;const loc=S.tx.filter(t=>t.date.slice(0,7)===m),srv=base&&base[m]?[...base[m].keys()]:[],ids=new Set(loc.map(t=>t.id));
+ const prev=recent[m]&&recent[m].until>now?recent[m]:{dels:new Set()};const dels=new Set([...prev.dels,...srv.filter(id=>!ids.has(id))]);loc.forEach(t=>dels.delete(t.id));
+ recent[m]={ups:new Map(loc.map(t=>[t.id,t])),dels,until:now+30000}})}
+function protectMerge(tx){const now=Date.now();let out=tx;for(const m in recent){const r=recent[m];if(r.until<now){delete recent[m];continue}
+ out=out.filter(t=>!(t.date.slice(0,7)===m&&r.dels.has(t.id)));const ix=new Map(out.map((t,i)=>[t.id,i]));
+ r.ups.forEach((t,id)=>{if(ix.has(id))out[ix.get(id)]=t;else{out.push(t);ix.set(id,out.length-1)}})}
+ return out}
 function commit(months){
  dirtyCfg=true;
  if(months===true){monthsOf(S.tx).forEach(m=>dirtyM.add(m));stored.forEach(m=>dirtyM.add(m))}
  else (months||[]).forEach(m=>m&&dirtyM.add(m.slice(0,7)));
+ try{protectMonths(months===true?[]:(months||[]).filter(Boolean).map(m=>m.slice(0,7)))}catch(e){}
  jrRecord(months===true?[...dirtyM]:(months||[]).filter(Boolean).map(m=>m.slice(0,7)));
  saveLocal();render();
  if(db){setSync('saving');clearTimeout(saveT);saveT=setTimeout(flush,600)}
@@ -1215,7 +1225,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261210001737';
+const BUILD='20261214004204';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
@@ -1277,11 +1287,11 @@ function startFirebase(){
   const applySnap=snap=>{let cfg=null;const tx=[];stored=new Set();base={};
    snap.docs.forEach(d=>{const v=d.data()||{};if(d.id==='config')cfg=v;else if(d.id.startsWith('tx-')){const m=d.id.slice(3);stored.add(m);const it=Array.isArray(v.items)?v.items:[];base[m]=new Map(it.map(t=>[t.id,txKey(t)]));tx.push(...it)}});
    return{cfg,tx}};
-  afterFlush=async()=>{try{const sn=await colRef().get();if(dirtyCfg||dirtyM.size||saving)return;const{cfg,tx}=applySnap(sn);if(cfg){S=norm({...cfg,tx});render()}}catch(e){}};
+  afterFlush=async()=>{try{const sn=await colRef().get({source:'server'});if(dirtyCfg||dirtyM.size||saving)return;const{cfg,tx}=applySnap(sn);if(cfg){S=norm({...cfg,tx:protectMerge(tx)});render()}}catch(e){}};
   const local=loadLocal();let first=true;
   unsub=colRef().onSnapshot({includeMetadataChanges:false},snap=>{
    if(snap.metadata.hasPendingWrites||saving||dirtyCfg||dirtyM.size)return;
-   booting=false;const{cfg,tx}=applySnap(snap);
+   booting=false;const{cfg,tx:tx0}=applySnap(snap);const tx=protectMerge(tx0);
    if(cfg){S=norm({...cfg,tx});
     const j=first&&jrLoad();if(j&&j.cfgData&&(!cfg.updated||j.at>cfg.updated)){S=norm({...j.cfgData,tx:S.tx});dirtyCfg=true;setTimeout(flush,300)}
     if(j&&(Object.keys(j.ups||{}).length||(j.dels||[]).length)){const dl=new Set(j.dels||[]),ups=Object.values(j.ups||{});const ms=new Set();
