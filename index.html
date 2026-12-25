@@ -616,6 +616,8 @@ const curAnchor=()=>{const c=cutInfo();return c?c.next:today()};
 function budSpan(m){const c=cutsMap(),st=c[prevM(m)]||(m+'-01'),last=ds(new Date(+m.slice(0,4),+m.slice(5,7),0)),en=c[m]?addDays(c[m],-1):last;return[st,en]}
 const dmy=d=>pad(pd(d).getDate())+'/'+pad(pd(d).getMonth()+1);
 const longD=d=>pd(d).getDate()+' de '+MES[pd(d).getMonth()];
+/* futuro de verdad: una compra ya hecha que el cierre de mes movió al día 1 ("comprado el dd/mm") no cuenta como programada */
+function isFut(t){const h=today();if(t.date<=h)return false;const m=t.date.slice(8)==='01'&&/comprado el (\d\d)\/(\d\d)/.exec(t.note||'');if(!m)return true;const y=+t.date.slice(0,4)-(m[2]>t.date.slice(5,7)?1:0);return y+'-'+m[2]+'-'+m[1]>h}
 function dayName(d){const t=today();if(d===t)return'Hoy';if(d===addDays(t,-1))return'Ayer';if(d===addDays(t,1))return'Mañana';return cap(DIA[pd(d).getDay()])}
 const people=()=>[...new Set(S.tx.map(t=>t.with).filter(Boolean))].sort();
 
@@ -652,7 +654,7 @@ function vTx(){
  if(ui.q||ui.catF){const fs=list.reduce((a,t)=>a+(sgn(t)<0?Math.abs(t.amount):0),0),dd=rangeDays();h+=`<section class="card kpi kpif"><div><small>${cf?esc(cf.name):'Filtrado'}</small><b>${fm(fs)}</b></div><div><small>Promedio diario${dd?` · ${dd} día${dd===1?'':'s'}`:''}</small><b>${dd?fm(Math.round(fs/dd)):'—'}</b></div></section>`}
  h+=`<div class="cwal" role="tablist" aria-label="Agrupar"><button class="${ui.group==='date'?'on':''}" data-act="group" data-v="date">Por fecha</button><button class="${ui.group==='cat'?'on':''}" data-act="group" data-v="cat">Por categoría</button></div>${cf?`<div style="margin:-6px 0 10px"><button class="chip" data-act="clearcat">${esc(cf.name)} ${ico('x')}</button></div>`:''}`;
  if(!list.length)return h+emptyBox(ui.q||cf?'Nada coincide con tu búsqueda':'Sin transacciones en este período',ui.q||cf?'Prueba otra palabra o quita el filtro.':'Anota tu primer gasto, o cambia de período con las flechas de arriba.',`<button class="btn pri" data-act="add">${ico('plus')}Agregar gasto</button>`);
- const row=(t,showDate)=>{const c=catById(t.cat),fut=t.date>today(),sub=[showDate?dayName(t.date)+' '+pd(t.date).getDate()+' '+MES[pd(t.date).getMonth()].slice(0,3):'',t.note,t.with?'con '+t.with:'',ui.wallet==='all'?walById(t.wallet).name:''].filter(Boolean).map(esc).join(' · ');
+ const row=(t,showDate)=>{const c=catById(t.cat),fut=isFut(t),sub=[showDate?dayName(t.date)+' '+pd(t.date).getDate()+' '+MES[pd(t.date).getMonth()].slice(0,3):'',t.note,t.with?'con '+t.with:'',ui.wallet==='all'?walById(t.wallet).name:''].filter(Boolean).map(esc).join(' · ');
   return`<button class="row${fut?' fut':''}" data-act="tx" data-id="${esc(t.id)}">${bub(c.icon,c.color,c.name,'sm')}<span class="rt"><b>${esc(c.name)}${fut?'<span class="tag">Programada</span>':''}${t.excl?'<span class="tag">Fuera de informes</span>':''}</b>${sub?`<small>${sub}</small>`:''}</span><span class="amt">${fm(t.amount)}</span></button>`};
  if(ui.group==='date'){const g={};list.forEach(t=>(g[t.date]??=[]).push(t));
   h+=Object.keys(g).sort().reverse().map(d=>{const D=pd(d),tot=g[d].reduce((a,t)=>a+sgn(t)*t.amount,0);
@@ -1257,7 +1259,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261225114052';
+const BUILD='20261225114347';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
