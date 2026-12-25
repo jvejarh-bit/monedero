@@ -87,7 +87,7 @@ svg.lucide{width:20px;height:20px;flex:none}
 .acc>summary>svg{width:20px;height:20px;color:var(--mut);transition:transform .2s}.acc[open]>summary>svg{transform:rotate(180deg)}
 .acc>summary:active{background:var(--sf2)}
 .accb{padding:2px 16px 16px 68px;animation:accin .18s ease-out}@keyframes accin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-.accb>p:first-child{margin-top:0}
+.accb>p:first-child,.accb>.fl:first-child{margin-top:0!important}.accb>.acl:first-child{margin-top:0}.accb>.acl:first-child li:first-child{border-top:0;padding-top:2px}
 @media(max-width:420px){.accb{padding-left:16px}}
 
 .notop #wsel{display:none}.csticky{position:sticky;top:var(--toph,0px);z-index:6;box-shadow:0 -8px 0 var(--bg),0 4px 12px -6px rgb(0 0 0/.18)}.notop .top{border-bottom:0;background:var(--bg);padding-bottom:4px}
@@ -819,9 +819,7 @@ function vDebts(){
 const CURS=[['CLP','Peso chileno'],['ARS','Peso argentino'],['MXN','Peso mexicano'],['COP','Peso colombiano'],['PEN','Sol peruano'],['UYU','Peso uruguayo'],['BOB','Boliviano'],['PYG','Guaraní'],['USD','Dólar estadounidense'],['EUR','Euro'],['GTQ','Quetzal'],['BRL','Real brasileño']];
 function cutHtml(){const t=today(),m=t.slice(0,7),c=cutInfo(),cm=cutsMap(),mn=k=>MES[+k.slice(5,7)-1];
  const ups=Object.entries(cm).filter(([k])=>k>=prevM(m)).sort((a,b)=>a[0].localeCompare(b[0]));
- const st=cm[m]?`<p style="margin:0">${cap(mn(m))} ${c?'cerró':'cierra'} el <b>${esc(longD(cm[m]))}</b>: los gastos desde ese día cuentan para ${mn(nextM(m))}, con su fecha real.</p>`
-  :`<p class="mut" style="font-size:14px;margin:0">Los gastos desde el día del cierre cuentan para el mes siguiente, con su fecha real. Si se te pasó cerrar, elige una fecha anterior.</p>`;
- return`<div class="card pad"><h2>Cierre de mes</h2>${st}
+ return`<div class="card pad"><h2>Cierre de mes</h2>
  ${ups.length?`<ul class="acl">${ups.map(([k,v])=>`<li><span><b>${cap(mn(k))} ${k.slice(0,4)}</b><small>${v<=t?'Cerró':'Cierra'} el ${esc(longD(v))}</small></span><button class="btn sm danger" data-act="cut-del" data-m="${esc(k)}">Quitar</button></li>`).join('')}</ul>`:''}
  <div class="fl" style="margin-top:14px"><span>${cm[m]?'Cambiar o programar otro cierre':'Fecha de cierre'}</span></div><div class="row2"><div class="mf" style="padding:0;flex:1 1 170px"><input type="date" id="cutDate" value="${esc(cm[m]||t)}" aria-label="Fecha de cierre"></div><button class="btn sm pri" data-act="cut-set">Guardar cierre</button></div></div>`}
 /* cuántos gastos cambian de mes si se modifica el cierre del mes k (v = fecha, o null para quitarlo) */
@@ -833,7 +831,7 @@ function accWrap(id,icon,color,sub,html){const m=String(html||'').trim().match(/
 function vSettings(){
  const orgRow=(k,i,c,t,sub)=>`<a class="wrow" href="#${k}">${bub(i,c,t)}<span class="wn"><b>${t}</b><small>${sub}</small></span><span></span>${ico('chevron-right')}</a>`;
  return`<div class="set"><div class="wsec mobonly orgt">Organización</div><section class="cgrp mobonly orgset">${orgRow('billeteras','wallet','#18924d','Billeteras',S.wallets.length+' billetera'+(S.wallets.length===1?'':'s'))}${orgRow('categorias','tags','#f97316','Categorías',(n=>n+(n===1?' categoría padre':' categorías padre'))(S.cats.filter(c=>!c.parent).length))}</section><div class="wsec">Configuración</div><section class="cgrp accs">${accWrap('inc','badge-dollar-sign','#18924d',(k=>incAt(k)>0?'Saldo '+saldoTxt(k):'Sin definir')(budNowKey('month')),incHtml())}${accWrap('cut','calendar-check','#2d9cdb',(()=>{const c=cutInfo(),cm=cutsMap(),m=today().slice(0,7);return c?'Mes cerrado desde el '+esc(longD(c.from)):cm[m]?'Cierra el '+esc(longD(cm[m])):'Sin cierre programado'})(),cutHtml())}${accWrap('ver','refresh-cw','#8b5cf6','Versión '+esc(BUILD.slice(6,8)+'/'+BUILD.slice(4,6)+' '+BUILD.slice(8,10)+':'+BUILD.slice(10,12)),`<div class="card pad"><h2>Versión de la app</h2><p style="margin:0" class="mut">Versión ${esc(BUILD.slice(6,8)+'/'+BUILD.slice(4,6)+' '+BUILD.slice(8,10)+':'+BUILD.slice(10,12))}</p><div class="row2" style="margin-top:10px"><button class="btn sm" data-act="upd">Buscar actualización</button></div></div>`)}${typeof shareHtml==='function'?accWrap('share','users','#f97316','Quién puede ver y anotar gastos',shareHtml()):''}
- ${accWrap('data','cloud','#18924d','Firebase · cuenta de Google',`<div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p class="mut" style="font-size:14px;margin:6px 0 0">Tus datos se guardan en tu cuenta (Firebase de Google) y no quedan en el teléfono: entra con la misma cuenta desde cualquier dispositivo. Solo tú puedes leerlos.</p><p style="margin:10px 0 0"><span class="mut" id="whoami"></span> <button class="btn sm" data-act="logout">Cerrar sesión</button></p></div>`)}
+ ${accWrap('data','cloud','#18924d','Firebase · cuenta de Google',`<div class="card pad"><h2>Dónde se guardan tus datos</h2><p style="margin:0" id="syncSet"></p><p style="margin:10px 0 0"><span class="mut" id="whoami"></span> <button class="btn sm" data-act="logout">Cerrar sesión</button></p></div>`)}
  ${accWrap('reset','rotate-ccw','#e5484d','Datos de ejemplo o borrar todo',`<div class="card pad"><h2>Empezar de nuevo</h2><div class="row2"><button class="btn sm" data-act="sample">Cargar datos de ejemplo</button><button class="btn sm danger" data-act="wipe">Borrar todos mis datos</button></div></div>`)}</section></div>`}
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.acc'))return;const s=setOpen();d.open?s.add(d.dataset.acc):s.delete(d.dataset.acc);try{localStorage.setItem('monedero.setopen',JSON.stringify([...s]))}catch(_){}},true);
 
@@ -1264,7 +1262,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261225121356';
+const BUILD='20261225122017';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
@@ -1275,7 +1273,7 @@ function shareHtml(){if(!space)return'';
  if(!spaceIsOwner)return`<div class="card pad"><h2>App compartida</h2><p style="margin:0">Estás usando la app de ${esc(space.ownerEmail||'')}. Los gastos que anotes los ve también el administrador.</p></div>`;
  const al=(space.allowed||[]).slice().sort((a,b)=>(a===OWNER_EMAIL?-1:0)-(b===OWNER_EMAIL?-1:0));const mem=Object.values(members);
  const seen=e=>{const m=mem.find(x=>(x.email||'').toLowerCase()===e);return m?'Última vez: '+fmt(m.lastSeen):'Aún no ha entrado'};
- return`<div class="card pad"><h2>Acceso compartido</h2><p class="mut" style="font-size:14px;margin-top:0">Solo las cuentas de Google de esta lista pueden ver y anotar gastos. Si alguien más entra, aparece abajo como solicitud y no ve nada hasta que lo apruebes.</p>
+ return`<div class="card pad"><h2>Acceso compartido</h2>
  ${requests.length?`<div class="banner" style="margin:0 0 8px;background:color-mix(in srgb,var(--exp) 14%,var(--sf))"><b>${requests.length} solicitud${requests.length===1?'':'es'} de acceso pendiente${requests.length===1?'':'s'}</b></div><ul class="acl">${requests.map(r=>`<li><span><b>${esc(r.name||r.email)}</b><small>${esc(r.email)}${r.verified?'':' · correo sin verificar (no podrá entrar)'} · ${esc(fmt(r.at))}</small></span><span class="row2"><button class="btn sm pri" data-act="acc-ok" data-uid="${esc(r.uid)}" data-email="${esc(r.email)}">Aprobar</button><button class="btn sm danger" data-act="acc-no" data-uid="${esc(r.uid)}">Rechazar</button></span></li>`).join('')}</ul>`:''}
  <div class="fl" style="margin-top:12px"><span>Personas autorizadas</span></div><ul class="acl">${al.map(e=>`<li><span><b>${esc(e)}</b><small>${e===OWNER_EMAIL?'Administrador (tú)':esc(seen(e))}</small></span>${e===OWNER_EMAIL?'':`<button class="btn sm danger" data-act="acc-del" data-email="${esc(e)}">Quitar acceso</button>`}</li>`).join('')}</ul>
  <div class="row2" style="margin-top:10px"><div class="mf" style="padding:0;flex:1 1 220px"><input id="accEmail" type="email" placeholder="correo@gmail.com" autocomplete="off"></div><button class="btn sm pri" data-act="acc-add">Autorizar correo</button></div></div>`}
