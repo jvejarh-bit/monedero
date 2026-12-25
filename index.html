@@ -639,7 +639,7 @@ function renderTop(){
  if(ui.wallet!=='all'&&S.wallets.length&&!S.wallets.some(w=>w.id===ui.wallet))ui.wallet='all';
  const w=ui.wallet==='all'?null:walById(ui.wallet);
  $('#wbub').innerHTML=w?bub(w.icon,w.color,w.name,'sm'):bub('wallet','#18924d','T','sm');
- $('#wname').textContent=(w?w.name:'Total')+' · gastado';
+ $('#wname').textContent=w?w.name:'Total';
  $('#wbal').textContent=fm(spentIn(ui.wallet,range()));
  $('#wpick').innerHTML='<option value="all">Total</option>'+S.wallets.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
  $('#wpick').value=ui.wallet;
@@ -1264,7 +1264,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261225124503';
+const BUILD='20261225191025';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
