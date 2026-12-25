@@ -264,6 +264,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .be.txf .bamt input{height:56px}.be.txf>.beh{flex:none;padding-bottom:12px;border-bottom:1px solid var(--line);margin:0 -22px 12px;padding-left:22px;padding-right:22px}.bvl{justify-items:end;text-align:right}.be.txf:not(.kpo):not(.kto) .kpan{height:auto}.be.txf .txb{gap:14px}
 .be.txf.inf:not(.kpo):not(.kto) .kpan{height:calc(250px + max(0px,env(safe-area-inset-bottom) - 16px))}
 .bsal{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 10px}.bsal+.bsal{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.bsal b{font-size:17px;font-variant-numeric:tabular-nums}.bsal small{grid-column:1/-1;color:var(--mut);font-size:13px;line-height:1.35}
+.bview .cl .zero span:not(.bub),.bview .cl .zero b{color:var(--mut);font-weight:500}.bview .cl .zero .bub{opacity:.6}
 .bgc small strong{font-weight:700;color:var(--ink)}
 .bstats.big{margin-left:-8px;margin-right:-8px}.bstats.big.two2{grid-template-columns:1fr 1fr}.bstats.big b{font-size:clamp(15px,4.5vw,21px);letter-spacing:-.015em;line-height:1.3}.bstats.big small{font-size:14px}
 .kpan{flex:none;height:calc(250px + max(0px,env(safe-area-inset-bottom) - 16px));margin:0 -22px;padding-bottom:max(0px,env(safe-area-inset-bottom) - 16px);background:var(--sf);border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end}
@@ -760,12 +761,16 @@ function openBudgetView(b0){
  const[s0,e0]=budRange(b),cs=budCats(b),ex=exW(),q=budPeriod(b.period);
  const m={};S.tx.forEach(x=>{if(x.date>=s0&&x.date<=e0&&!x.excl&&!isTr(x)&&catById(x.cat).type==='exp'&&inW(b.wallet,x,ex)&&(!cs||cs.has(x.cat))){m[x.cat]=(m[x.cat]||0)+x.amount}});
  const rows=Object.entries(m).sort((x,y)=>y[1]-x[1]),sp=rows.reduce((x,r)=>x+r[1],0),left=b.amount-sp;
+ // subcategorías sin gasto (salvo las de VARIABLES, que son muchas), las más usadas primero
+ {const use={};S.tx.forEach(x=>use[x.cat]=(use[x.cat]||0)+1);
+  const esVar=c=>c.id==='c-par-var'||c.parent==='c-par-var'||!!c.parent&&/^variables$/i.test(catById(c.parent).name.trim());
+  S.cats.filter(c=>!c.kind&&c.type==='exp'&&m[c.id]===undefined&&(!cs||cs.has(c.id))&&(b.wallet==='all'||!c.wallet||c.wallet===b.wallet)&&!kidsOf(c.id).length&&!esVar(c)).sort((x,y)=>(use[y.id]||0)-(use[x.id]||0)||x.name.localeCompare(y.name)).forEach(c=>rows.push([c.id,0]))}
  const mi=+e0.slice(5,7)-1,per=b.period==='year'?(mi===0?'Enero':'Enero a '+MES[mi])+' '+s0.slice(0,4):cap(MES[+s0.slice(5,7)-1])+' '+s0.slice(0,4);
  modal(`<div class="mf bview"><div class="bh">${budIcon(b)}<span><h2>${esc(budLabel(b))}</h2><small class="mut">${esc(per)}${b.wallet!=='all'?' · '+esc(walById(b.wallet).name):''}</small></span><span></span></div>
  <div class="bstats" style="margin:4px 0"><div><b>${fm(b.amount)}</b><small>Presupuesto</small></div><div><b>${fm(sp)}</b><small>Gastado</small></div><div><b class="${left<0?'exp':''}">${fm(Math.abs(left))}</b><small>${left<0?'Excedido':'Quedan'}</small></div></div>
  ${q.isCur&&left>0&&b.period==='month'&&q.daysLeft>0?`<p class="mut" style="margin:0;font-size:14px">Puedes gastar ${fm(left/q.daysLeft)} al día durante los ${q.daysLeft} días que quedan.</p>`:''}
  <div class="fl bvl"><span>Gastado por categoría</span></div>
- <ul class="cl">${rows.length?rows.map(([id,v])=>{const c=catById(id);return`<li><button data-bc="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/(sp||1)*100)}%</em></span><b>${fm(v)}</b></button></li>`}).join(''):'<li class="mut" style="padding:8px 4px">Aún no hay gastos en este período.</li>'}</ul>
+ <ul class="cl">${rows.length?rows.map(([id,v])=>{const c=catById(id);return`<li><button data-bc="${esc(id)}"${v?'':' class="zero"'}>${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}${v?`<em>${Math.round(v/(sp||1)*100)}%</em>`:''}</span><b>${fm(v)}</b></button></li>`}).join(''):'<li class="mut" style="padding:8px 4px">Aún no hay gastos en este período.</li>'}</ul>
  <div class="act"><span class="sp"></span><button type="button" class="btn ghost" data-close>Cerrar</button><button type="button" class="btn" id="bedit">${ico('pencil')}Editar</button></div></div>`,dl=>{
   dl.querySelector('#bedit').onclick=()=>{closeM();openBudget(b0)};
   dl.querySelectorAll('[data-bc]').forEach(x=>x.onclick=()=>{closeM();ui.catF=x.dataset.bc;ui.q='';$('#q').value='';$('#qx').hidden=true;if(b.wallet!=='all')ui.wallet=b.wallet;ui.mode=b.period==='year'?'year':'month';location.hash='transacciones';render()})})}
@@ -1252,7 +1257,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261225113347';
+const BUILD='20261225113716';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
