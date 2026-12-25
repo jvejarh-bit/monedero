@@ -22,3 +22,9 @@ El dueño pide cambios en español; respóndele en español.
 - Reglas de seguridad: `firestore.rules` (cópialas en la consola de Firebase si las cambias).
 - Login: Firebase Auth con Google y con correo/contraseña (para entrar al espacio compartido el correo debe estar verificado: Google).
 - La app registra solo gastos (sin ingresos, saldos, deudas ni transferencias) y solo usa CLP.
+
+## Cierre de mes
+- `S.cuts={'2026-12':'2026-12-24'}`: desde esa fecha (incluida) los gastos cuentan para el mes siguiente. Cada gasto guarda siempre
+  su fecha real; el mes se calcula con `perM(fecha)` y el rango de un mes con `budSpan(mes)`. No uses `fecha.slice(0,7)` para
+  totales (sí para saber en qué documento `tx-AAAA-MM` se guarda).
+- `fixCutDates()` devuelve la fecha real a gastos antiguos guardados el día 1 con la nota "comprado el dd/mm".
