@@ -263,7 +263,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .txf .txb>.err{min-height:0!important;margin:0}
 .be.txf .bamt input{height:56px}.be.txf>.beh{flex:none;padding-bottom:12px;border-bottom:1px solid var(--line);margin:0 -22px 12px;padding-left:22px;padding-right:22px}.bvl{justify-items:end;text-align:right}.be.txf:not(.kpo):not(.kto) .kpan{height:auto}.be.txf .txb{gap:14px}
 .be.txf.inf:not(.kpo):not(.kto) .kpan{height:calc(250px + max(0px,env(safe-area-inset-bottom) - 16px))}
-.bsal{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 10px;margin-top:12px;padding:10px 14px;background:var(--sf2);border-radius:12px}.bsal b{font-size:16px;font-variant-numeric:tabular-nums}.bsal small{grid-column:1/-1;color:var(--mut);font-size:12.5px;line-height:1.3}
+.bstats.b4{grid-template-columns:repeat(4,auto);margin-left:-8px;margin-right:-8px}.bstats.b4>div{padding:0 3px}.bstats.b4 b{font-size:clamp(11.5px,3.4vw,17px);letter-spacing:-.015em}.bstats.b4 small{font-size:clamp(11px,3.1vw,13px)}
 .kpan{flex:none;height:calc(250px + max(0px,env(safe-area-inset-bottom) - 16px));margin:0 -22px;padding-bottom:max(0px,env(safe-area-inset-bottom) - 16px);background:var(--sf);border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end}
 .kpan>.act{position:static;margin:0;border:0;padding:12px 22px 14px;background:none;display:flex;gap:8px;align-items:center;flex-wrap:nowrap}.kpan>.act .btn.pri{min-width:130px;min-height:48px;font-size:17px}.kpan>.act .btn.ghost{padding:0 12px}
 .kt{display:none;flex:1;padding:10px 4px;user-select:none;-webkit-user-select:none}
@@ -717,7 +717,7 @@ function incAt(key){const h=S.income&&S.income.hist;if(!h)return 0;let best=null
 /* total de presupuestos mensuales de un mes, sin billeteras fuera del total (Anuales) ni subpresupuestos */
 function budTotal(key){const ex=exW();return budTree(S.budgets.filter(b=>b.period==='month'&&(b.wallet==='all'||!ex.has(b.wallet))&&!(b.from&&key<b.from)).map(b=>({b:{...b,amount:budAmt(b,key)}}))).reduce((x,r)=>x+r.b.amount,0)}
 function saldoHtml(){const k=budViewKey('month'),inc=incAt(k);if(!(inc>0)||exW().has(ui.wallet))return'';const tot=budTotal(k),sal=inc-tot;
- return`<div class="bsal"><b>Saldo</b><b class="${sal<0?'exp':'inc2'}">${sal<0?'−':''}${fm(Math.abs(sal))}</b><small>Ingresos ${fm(inc)} − presupuestos ${fm(tot)}</small></div>`}
+ return`<div><b class="${sal<0?'exp':''}">${sal<0?'−':''}${fm(Math.abs(sal))}</b><small>Saldo</small></div>`}
 const mName=k=>MES[+k.slice(5,7)-1];
 function incHtml(){const now=budNowKey('month'),cur=incAt(now),nx=S.income?Object.keys(S.income.hist).filter(k=>k>now).sort()[0]:null;
  return`<div class="card pad"><h2>Ingresos mensuales</h2><p class="mut" style="font-size:14px;margin:0">Es solo un dato de referencia, no se registra como transacción. En Presupuesto verás el saldo: tus ingresos menos el total de los presupuestos, sin Anuales.</p>${nx?`<p style="margin:10px 0 0;font-size:14px">Desde ${mName(nx)}: <b>${S.income.hist[nx]>0?fm(S.income.hist[nx]):'sin ingreso'}</b></p>`:''}<div class="row2" style="margin-top:12px"><button class="btn sm pri" data-act="income">${cur>0||nx?'Cambiar ingreso':'Agregar ingreso'}</button></div></div>`}
@@ -742,10 +742,10 @@ function vBudget(){
  const row=(r,kid)=>{const q=budPeriod(r.b.period),ratio=r.sp/r.b.amount,left=r.b.amount-r.sp;
   return`<button class="brow${kid?' kid':''}" data-act="budview" data-id="${esc(r.b.id)}"><div class="bh">${budIcon(r.b)}<span><b>${esc(budLabel(r.b))}</b>${r.b.name&&r.b.cats.length===1&&r.b.cats[0]!==REST?'':(budSub({...r.b,wallet:'all'})?`<small>${esc(budSub({...r.b,wallet:'all'}))}</small>`:'')}</span><span class="br"><b>${fm(r.b.amount)}</b><small class="${left<0?'exp':''}">${left>=0?'Quedan '+fm(left):'Excedido '+fm(-left)}</small></span></div><div class="track"><i class="${ratio>1?'over':q.isCur&&ratio>q.frac?'warn':''}" style="width:${Math.min(ratio,1)*100}%"></i></div></button>`};
  const section=pp=>{const rs=bs.filter(b=>b.period===pp).map(b=>({b,sp:budSpent(b)}));if(!rs.length)return'';const top=budTree(rs),q=budPeriod(pp);
-  const lim=top.reduce((x,r)=>x+r.b.amount,0),sp=top.reduce((x,r)=>x+r.sp,0),left=lim-sp,p=Math.min(sp/lim,1),C=Math.PI*80,over=sp>lim;
+  const lim=top.reduce((x,r)=>x+r.b.amount,0),sp=top.reduce((x,r)=>x+r.sp,0),left=lim-sp,p=Math.min(sp/lim,1),C=Math.PI*80,over=sp>lim,sal=pp==='month'?saldoHtml():'';
   const gauge=`<svg viewBox="10 14 180 92" role="img" aria-label="Gastado ${Math.round(sp/lim*100)} por ciento"><path d="M20 102a80 80 0 0 1 160 0" fill="none" stroke="var(--sf2)" stroke-width="6" stroke-linecap="round"/><path d="M20 102a80 80 0 0 1 160 0" fill="none" stroke="${over?'var(--exp)':'var(--pri)'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${p*C} ${C}"/>${p>0&&p<1?`<circle cx="${100-Math.cos(Math.PI*p)*80}" cy="${102-Math.sin(Math.PI*p)*80}" r="5.5" fill="var(--sf)" stroke="${over?'var(--exp)':'var(--pri)'}" stroke-width="2.5"/>`:''}</svg>`;
   return`<div class="card pad bsum"><div class="bg">${gauge}<div class="bgc"><small>${over?'Te excediste en':'Cantidad que puedes gastar'}</small><b class="${over?'exp':'inc2'}">${fm(Math.abs(left))}</b></div></div>
-  <div class="bstats"><div><b>${fm(lim)}</b><small>Presupuesto total</small></div><div><b>${fm(sp)}</b><small>Total gastado</small></div><div><b>${q.isCur?q.daysLeft+' día'+(q.daysLeft===1?'':'s'):'—'}</b><small>${pp==='year'?'Fin de año':'Fin de mes'}</small></div></div>${pp==='month'?saldoHtml():''}
+  <div class="bstats${sal?' b4':''}"><div><b>${fm(lim)}</b><small>${sal?'Presupuesto':'Presupuesto total'}</small></div><div><b>${fm(sp)}</b><small>${sal?'Gastado':'Total gastado'}</small></div>${sal}<div><b>${q.isCur?q.daysLeft+' día'+(q.daysLeft===1?'':'s'):'—'}</b><small>${pp==='year'?'Fin de año':'Fin de mes'}</small></div></div>
   <div style="text-align:center;margin-top:10px"><button class="btn sm pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button></div></div>
   ${W==='all'?[...new Set(top.map(r=>r.b.wallet))].map(w=>{const tw=top.filter(r=>r.b.wallet===w),wl=tw.reduce((x,r)=>x+r.b.amount,0),wsp=tw.reduce((x,r)=>x+r.sp,0),wo=w==='all'?{name:'Todas las billeteras',icon:'wallet',color:'#18924d'}:walById(w);return`<div class="bwh">${bub(wo.icon,wo.color,wo.name,'sm')}<b>${esc(wo.name)}</b><span>${fm(wsp)} de ${fm(wl)}</span></div>`+`<div class="card bgroup">${tw.map(r=>row(r)+r.kids.map(k=>row(k,true)).join('')).join('')}</div>`}).join(''):`<div class="card bgroup">${top.map(r=>row(r)+r.kids.map(k=>row(k,true)).join('')).join('')}</div>`}`};
  const per=pp=>pp==='year'?'Este año · '+yr:'Este mes · '+MES[a.getMonth()]+' '+yr;
@@ -1249,7 +1249,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261224214338';
+const BUILD='20261224215646';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
