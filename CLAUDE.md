@@ -28,3 +28,5 @@ El dueño pide cambios en español; respóndele en español.
   su fecha real; el mes se calcula con `perM(fecha)` y el rango de un mes con `budSpan(mes)`. No uses `fecha.slice(0,7)` para
   totales (sí para saber en qué documento `tx-AAAA-MM` se guarda).
 - `fixCutDates()` devuelve la fecha real a gastos antiguos guardados el día 1 con la nota "comprado el dd/mm".
+- `ui.mode`: 'month' = mes según el corte, 'cal' = mes normal (1 al último día), solo en Informe y Transacciones. Presupuesto siempre usa
+  el corte. Cambia de modo con `setMode()`, no asignando `ui.mode`. No se guarda: la app parte siempre en 'month'.
