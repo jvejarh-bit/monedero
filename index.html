@@ -793,7 +793,7 @@ function openBudgetView(b0){
  <ul class="cl">${rows.length?rows.map(([id,v])=>{const c=catById(id);return`<li><button data-bc="${esc(id)}"${v?'':' class="zero"'}>${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}${v?`<em>${Math.round(v/(sp||1)*100)}%</em>`:''}</span><b>${fm(v)}</b></button></li>`}).join(''):'<li class="mut" style="padding:8px 4px">Aún no hay gastos en este período.</li>'}</ul>
  <div class="act"><span class="sp"></span><button type="button" class="btn ghost" data-close>Cerrar</button><button type="button" class="btn" id="bedit">${ico('pencil')}Editar</button></div></div>`,dl=>{
   dl.querySelector('#bedit').onclick=()=>{closeM();openBudget(b0)};
-  dl.querySelectorAll('[data-bc]').forEach(x=>x.onclick=()=>{closeM();ui.catF=x.dataset.bc;ui.q='';$('#q').value='';$('#qx').hidden=true;if(b.wallet!=='all')ui.wallet=b.wallet;ui.calBack=false;ui.anchor=viewM()+'-01';ui.mode=b.period==='year'?'year':'month';location.hash='transacciones';render()})})}
+  dl.querySelectorAll('[data-bc]').forEach(x=>x.onclick=()=>{closeM();ui.catF=x.dataset.bc;ui.q='';$('#q').value='';$('#qx').hidden=true;if(b.wallet!=='all')ui.wallet=b.wallet;ui.calBack=false;ui.anchor=viewM()+'-01';ui.mode=b.period==='year'?'year':'month';goTo('transacciones');render()})})}
 function vWallets(){
  const cnt=id=>S.tx.filter(t=>t.wallet===id).length;
  const cm=curMonth(),mr=budSpan(cm),mname=cap(MES[+cm.slice(5,7)-1]);
@@ -871,6 +871,10 @@ function render(){
 }
 let wantNew=false;
 function openNewWhenReady(){if(!wantNew)return;if(!S.wallets.length)return;wantNew=false;setTimeout(()=>{if($('#modal').hidden)openTx()},150)}
+/* Instalada en el teléfono, cambiar de pantalla no deja historial: así deslizar desde el borde (gesto atrás/adelante del iPhone) no hace nada.
+   Para navegar usa goTo(), no location.hash. En un navegador normal se conserva el historial. */
+const APP_MODE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function goTo(k){if(!APP_MODE){location.hash=k;return}try{history.replaceState(null,'','#'+k)}catch(e){location.hash=k;return}route()}
 function route(){let h=location.hash.slice(1);if(h==='nuevo'){wantNew=true;h='transacciones';try{history.replaceState(null,'','#transacciones')}catch(e){}}ui.route=NAV.some(n=>n[0]===h)?h:'transacciones';if(typeof pollUpdate==='function'&&ui.started)pollUpdate();ui.started=true;if(ui.route==='presupuesto'){if(ui.mode==='cal')ui.calBack=true;setMode('month')}else if(ui.calBack&&(ui.route==='informe'||ui.route==='transacciones')){ui.calBack=false;setMode('cal')}render();window.scrollTo(0,0);openNewWhenReady()}
 
 /* ---------- diálogos ---------- */
@@ -1207,7 +1211,7 @@ async function importML(files){
  if(!d.tx.length){if(err)err.textContent='No encontré transacciones en esos archivos.';return}
  if(err)err.textContent='';
  const ws=d.wallets.map(w=>w.name).join(', ');
- confirmBox('¿Importar desde Money Lover?',`Encontré <b>${d.tx.length}</b> transacciones en ${d.wallets.length} cartera${d.wallets.length===1?'':'s'} (${esc(ws)}) y ${d.cats.filter(c=>!c.kind).length} categorías.${dup?` Descarté ${dup} repetidas.`:''}${skip?` Omití ${skip} entradas y ajustes de saldo (la app registra solo gastos).`:''}${bad?` ${bad} filas no se pudieron leer.`:''} Tus datos actuales se reemplazarán.`,'Importar',()=>{S=norm(d);ui.wallet='all';ui.catF=null;ui.anchor=today();commit(true);location.hash='transacciones';toast(`Importadas ${d.tx.length} transacciones. Revisa en Billeteras si alguna debe quedar fuera del total.`)})}
+ confirmBox('¿Importar desde Money Lover?',`Encontré <b>${d.tx.length}</b> transacciones en ${d.wallets.length} cartera${d.wallets.length===1?'':'s'} (${esc(ws)}) y ${d.cats.filter(c=>!c.kind).length} categorías.${dup?` Descarté ${dup} repetidas.`:''}${skip?` Omití ${skip} entradas y ajustes de saldo (la app registra solo gastos).`:''}${bad?` ${bad} filas no se pudieron leer.`:''} Tus datos actuales se reemplazarán.`,'Importar',()=>{S=norm(d);ui.wallet='all';ui.catF=null;ui.anchor=today();commit(true);goTo('transacciones');toast(`Importadas ${d.tx.length} transacciones. Revisa en Billeteras si alguna debe quedar fuera del total.`)})}
 
 /* ---------- eventos ---------- */
 $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
@@ -1218,7 +1222,7 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   /* tocar el título de una categoría: ver solo sus gastos; al quitar el filtro se vuelve al mismo lugar de la lista */
   case'txcat':{const mn=document.querySelector('main');if(!ui.catF)catBack=[mn.scrollTop,window.scrollY];ui.catF=id;render();mn.scrollTop=0;window.scrollTo(0,0);break}
   case'clearcat':{ui.catF=null;render();if(catBack){document.querySelector('main').scrollTop=catBack[0];window.scrollTo(0,catBack[1]);catBack=null}break}
-  case'repcat':catBack=null;ui.catF=id;ui.q='';$('#q').value='';$('#qx').hidden=true;location.hash='transacciones';break;
+  case'repcat':catBack=null;ui.catF=id;ui.q='';$('#q').value='';$('#qx').hidden=true;goTo('transacciones');break;
   case'newwallet':openWallet();break;
   case'wallet':openWallet(S.wallets.find(w=>w.id===id));break;
   case'transfer':openTransfer();break;
@@ -1235,7 +1239,7 @@ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   case'cat':openCat(S.cats.find(c=>c.id===id));break;
   case'newdebt':openTx(null,{cat:b.dataset.k});break;
   case'debtpay':{const P=debtsData()[b.dataset.p]||{},k=b.dataset.k,left=k==='owe'?P.owe-P.paid:P.lent-P.got;openTx(null,{cat:k==='owe'?'c-repay':'c-collect',with:b.dataset.p,amount:left>0?left:''});break}
-  case'sample':{const go=()=>{const keep=S.cur;S=sampleData();S.cur=keep;ui.anchor=today();ui.wallet='all';commit(true);location.hash='transacciones';toast('Datos de ejemplo cargados')};(S.tx.length||S.wallets.length)?confirmBox('¿Reemplazar tus datos?','Los datos de ejemplo reemplazarán todo lo que tienes ahora.','Reemplazar',go):go();break}
+  case'sample':{const go=()=>{const keep=S.cur;S=sampleData();S.cur=keep;ui.anchor=today();ui.wallet='all';commit(true);goTo('transacciones');toast('Datos de ejemplo cargados')};(S.tx.length||S.wallets.length)?confirmBox('¿Reemplazar tus datos?','Los datos de ejemplo reemplazarán todo lo que tienes ahora.','Reemplazar',go):go();break}
   case'wipe':confirmBox('¿Borrar todos los datos?','Se eliminarán billeteras, transacciones, presupuestos y categorías propias. No se puede deshacer; copia un respaldo en Ajustes si lo necesitas.','Borrar todo',()=>{const cur=S.cur;S=blank();S.cur=cur;ui.wallet='all';ui.catF=null;commit(true);toast('Datos borrados')});break;
   case'dl':{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='monedero-respaldo-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Respaldo descargado');break}
   case'logout':confirmBox('¿Cerrar sesión?','Tus datos quedan guardados en tu cuenta; vuelve a entrar para verlos.','Cerrar sesión',()=>fbAuth&&fbAuth.signOut());break;
@@ -1274,10 +1278,11 @@ $('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeM()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeM();
  if(e.key==='n'&&$('#modal').hidden&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!e.metaKey&&!e.ctrlKey){e.preventDefault();openTx()}});
 window.addEventListener('hashchange',route);
+document.addEventListener('click',e=>{const a=APP_MODE&&e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();goTo(a.getAttribute('href').slice(1))});
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261226160427';
+const BUILD='20261226162256';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
