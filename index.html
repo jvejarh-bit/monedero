@@ -777,10 +777,10 @@ function vBudget(){
  const ps=['month','year'].filter(pp=>bs.some(b=>b.period===pp));
  return`${tabs}${ps.map(pp=>(ps.length>1?`<div class="wsec">${pp==='year'?'Anuales':'Mensuales'}</div>`:'')+section(pp)).join('')}
 `}
-/* color según lo usado del presupuesto: verde claro→oscuro hasta 80%, naranjo claro→oscuro hasta 100%, rojo si se pasa.
+/* color según lo usado del presupuesto: verde claro→oscuro hasta 70%, naranjo claro→oscuro hasta 100%, rojo si se pasa.
    En períodos terminados no hay naranjo: el verde sigue oscureciéndose hasta 100% */
 function useColor(x,cur){if(x>1)return'var(--exp)';const mix=(a,b,k)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*Math.max(0,Math.min(k,1)))).join(',')+')';
- return cur&&x>=.8?mix([244,184,64],[205,92,8],(x-.8)/.2):mix([134,208,160],[14,102,52],x/(cur?.8:1))}
+ return cur&&x>=.7?mix([244,184,64],[205,92,8],(x-.7)/.3):mix([134,208,160],[14,102,52],x/(cur?.7:1))}
 function openBudgetView(b0){
  const b=budAt(b0)||b0;
  const[s0,e0]=budRange(b),cs=budCats(b),ex=exW(),q=budPeriod(b.period);
@@ -1287,7 +1287,7 @@ document.addEventListener('click',e=>{const a=APP_MODE&&e.target.closest&&e.targ
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261228134732';
+const BUILD='20261228134824';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
