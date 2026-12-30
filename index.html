@@ -324,7 +324,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .wmini{display:block;height:4px;border-radius:99px;background:var(--sf2);margin-top:6px;overflow:hidden;max-width:160px}.wmini i{display:block;height:100%;border-radius:99px}
 .wa{text-align:right}.wa b{display:block;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:16px}
 .dsec{display:flex;align-items:center;gap:10px;margin:18px 6px 8px}.dsec b{font-size:15px;color:var(--ink)}.dsec b small{color:var(--mut);font-weight:600;font-size:13px;margin-left:4px}.dsec>.bub{flex:none}.dgo{width:calc(100% - 12px);padding:0;border:0;background:none;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}.dgo:active{opacity:.6}.dgo b svg{width:16px;height:16px;color:var(--mut);vertical-align:-3px;margin-left:2px}.dsec .dpd{display:block;text-align:right;font-size:12px;font-weight:500;color:var(--mut);margin-top:1px}.dsec>span:last-child{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mut)}
-.cgrp.day{margin-bottom:6px}.cgrp.day .row{min-height:60px;padding:8px 16px;gap:12px}.cgrp.day .row:hover{background:var(--sf2)}.cgrp.day .row+.row{border-top:1px solid var(--line)}.cgrp.day .rt b{font-size:15px}.cgrp.day .row.rdt{grid-template-columns:minmax(0,1fr) auto;min-height:48px}
+.cgrp.day{margin-bottom:6px}.cgrp.day .row{min-height:48px;padding:8px 16px;gap:12px}.cgrp.day .row:hover{background:var(--sf2)}.cgrp.day .row+.row{border-top:1px solid var(--line)}.cgrp.day .rt b{font-size:15px}.cgrp.day .row.rdt{grid-template-columns:minmax(0,1fr) auto}
 .cgrp.pad{padding:18px}.rep h2{margin:0 0 6px}.rep .cl button{min-height:52px;padding:6px 4px}
 .pbar{display:block;height:4px;border-radius:99px;background:var(--sf2);margin-top:5px;overflow:hidden;max-width:180px}.pbar i{display:block;height:100%;border-radius:99px}
 .cl span em{margin-left:6px}.cl b .pday{display:block;color:var(--mut);font-size:12px;font-weight:500;text-align:right;margin-top:1px}.kpif{margin-top:-6px}
@@ -1290,7 +1290,7 @@ document.addEventListener('click',e=>{const a=APP_MODE&&e.target.closest&&e.targ
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261228134943';
+const BUILD='20261230160604';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
