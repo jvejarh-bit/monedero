@@ -12,14 +12,13 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Monedero · finanzas personales</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<link rel="preload" href="google-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Google Sans App";src:url(google-sans.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}</style>
 <style>
 /* VOICE: calm, exact, everyday money tool — a pocket ledger, not a bank.
    IDEA: the paper cashbook — days as big hanging numerals, amounts aligned right.
    PICTURE: the ledger itself (transactions grouped by day), charts in Informe, gauge in Presupuesto.
-   COLOUR and TYPE: white sheets on soft grey, one fresh green, blue for money in, red for money out; Archivo.
+   COLOUR and TYPE: white sheets on soft grey, one fresh green, blue for money in, red for money out; Google Sans.
    LAYOUT: sidebar + sticky top bar on desktop; bottom tab bar + round add button on phones. */
 :root{color-scheme:light dark;
 --bg:light-dark(#eef1ef,#0e1110);--sf:light-dark(#fff,#171b1a);--sf2:light-dark(#f6f8f7,#1e2321);
@@ -30,7 +29,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{overscroll-behavior-x:none}
 body.lock{overflow:hidden;position:fixed;inset:0;width:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Google Sans App",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 svg.lucide{width:20px;height:20px;flex:none}
@@ -175,7 +174,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .leg{display:flex;gap:16px;font-size:14px;color:var(--mut);flex-wrap:wrap}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
-.bi{fill:var(--inc)}.be{fill:var(--exp)}.gl{stroke:var(--line)}.tx{fill:var(--mut);font-size:12px;font-family:Archivo,sans-serif}
+.bi{fill:var(--inc)}.be{fill:var(--exp)}.gl{stroke:var(--line)}.tx{fill:var(--mut);font-size:12px;font-family:"Google Sans App",sans-serif}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .donut{display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;align-items:center}
 .dw{position:relative;width:180px;height:180px}
@@ -432,7 +431,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .bhd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.bhd small{display:block;color:var(--mut);font-size:14px;line-height:1.3}.bhd b{display:block;font-size:clamp(30px,9vw,38px);font-weight:800;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bpill{flex:none;padding:6px 13px;border-radius:99px;background:var(--pris);color:var(--pri);font-weight:700;font-size:14px;white-space:nowrap}
 .bbar{height:32px;border-radius:99px;background:var(--sf2);padding:3px;margin:12px 0 14px;box-shadow:inset 0 0 0 1px var(--line)}.bbar i{display:flex;justify-content:flex-end;align-items:center;height:26px;border-radius:99px;padding:3px;box-sizing:border-box}
-.bbar em{font-style:normal;font-weight:700;font-size:13px;line-height:20px;height:20px;padding:0 8px;border-radius:99px;background:light-dark(rgb(255 255 255/.92),rgb(20 24 22/.85));color:var(--ink);font-variant-numeric:tabular-nums}
+.bbar em{font-style:normal;font-weight:700;font-size:14px;line-height:20px;padding:0 9px;color:#fff;text-shadow:0 0 3px rgb(0 0 0/.28);font-variant-numeric:tabular-nums}.bbar em.lt{color:#0c4d28;text-shadow:none}
 .bsum .bstats{margin-top:0}.bsum .bstats>div+div{border-left:0}
 .bnewd{text-align:center;margin-top:10px}@media(max-width:760px){.bnewd{display:none}}/* en el teléfono, Crear presupuesto está en Ajustes */
 .cwr{display:flex;gap:8px;align-items:center;margin:2px 0 16px}.cwr .cwal{flex:1;min-width:0;margin:0}@media(max-width:374px){.wsel b{font-size:15px!important}.wsel{padding-right:26px!important}}.qop{display:none}
@@ -805,7 +804,7 @@ function vBudget(){
  const section=pp=>{const rs=bs.filter(b=>b.period===pp).map(b=>({b,sp:budSpent(b)}));if(!rs.length)return'';const top=budTree(rs),q=budPeriod(pp);
   const lim=top.reduce((x,r)=>x+r.b.amount,0),sp=top.reduce((x,r)=>x+r.sp,0),left=lim-sp,p=Math.min(sp/lim,1),C=Math.PI*80,over=sp>lim,pn=pp==='year'?'año':'mes',done=!q.isCur&&(q.frac>=1||(pp==='year'&&q.e0<t)),pill=q.isCur?(q.daysLeft>0?q.daysLeft+' día'+(q.daysLeft===1?'':'s'):'Último día'):cap(pn)+(done?' terminado':' sin comenzar'),lab=over?'Te excediste en':done?'Te sobraron':'Te quedan',x=sp/lim;
   return`<div class="card pad bsum"><div class="bhd"><div><small>${lab}</small><b class="${over?'exp':'inc2'}">${fm(Math.abs(left))}</b></div><span class="bpill">${pill}</span></div>
-  <div class="bbar" role="img" aria-label="Gastado ${Math.round(x*100)} por ciento"><i style="width:max(${p*100}%,54px);${useBar(Math.max(x,.01),q.isCur)}"><em>${Math.round(x*100)}%</em></i></div>
+  <div class="bbar" role="img" aria-label="Gastado ${Math.round(x*100)} por ciento"><i style="width:max(${p*100}%,54px);${useBar(Math.max(x,.01),q.isCur)}"><em${x<.3?' class="lt"':''}>${Math.round(x*100)}%</em></i></div>
   <div class="bstats big${q.isCur?'':' two2'}"><div><b>${fm(lim)}</b><small>Presupuesto</small></div><div><b>${fm(sp)}</b><small>Gastado</small></div>${q.isCur?`<div><b>${fm(Math.max(left,0)/Math.max(q.daysLeft,1))}</b><small>Por día</small></div>`:''}</div>
   <div class="bnewd"><button class="btn sm pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button></div></div>
   ${W==='all'?[...new Set(top.map(r=>r.b.wallet))].map(w=>{const tw=top.filter(r=>r.b.wallet===w),wl=tw.reduce((x,r)=>x+r.b.amount,0),wsp=tw.reduce((x,r)=>x+r.sp,0),wo=w==='all'?{name:'Todas las billeteras',icon:'wallet',color:'#18924d'}:walById(w);return`<div class="bwh">${bub(wo.icon,wo.color,wo.name,'sm')}<b>${esc(wo.name)}</b><span>${fm(wsp)} de ${fm(wl)}</span></div>`+tw.map(r=>`<div class="card bgroup">${row(r)+r.kids.map(k=>row(k,true)).join('')}</div>`).join('')}).join(''):top.map(r=>`<div class="card bgroup">${row(r)+r.kids.map(k=>row(k,true)).join('')}</div>`).join('')}`};
@@ -1330,7 +1329,7 @@ document.addEventListener('click',e=>{const a=APP_MODE&&e.target.closest&&e.targ
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261231173541';
+const BUILD='20261231173814';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
