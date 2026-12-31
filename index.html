@@ -411,6 +411,14 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
  .dlg{border-radius:20px 20px 0 0;align-self:end;max-height:92dvh}
  .ov{padding:0}
 }
+/* marcos redondeados como la barra inferior: los de una línea son píldoras; las tarjetas usan su mismo radio (31px) */
+.wsel,.per,.per button,.per select,.srch,.seg,.seg button,.btn,.btn.sm,.mpy button,.mpg button,.mf input:not([type=checkbox]),.mf select,.csel,.dstep button{border-radius:99px}
+.card,.set .card,.cgrp,.bsum,.bgroup,.bud,.wc,.cpg,.cnew,.mpk,.askb{border-radius:31px}
+.cklist,.bsumm,.cutn,.banner{border-radius:20px}.cwal{border-radius:26px}.cwal button{border-radius:22px}
+.mf input:not([type=checkbox]),.mf select{padding-left:18px}
+#toast{border-radius:24px}
+.dlg{border-radius:31px}
+@media(max-width:760px){.dlg{border-radius:31px 31px 0 0}}
 </style>
 
 <style>
@@ -1295,7 +1303,7 @@ document.addEventListener('click',e=>{const a=APP_MODE&&e.target.closest&&e.targ
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261231171928';
+const BUILD='20261231172128';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
