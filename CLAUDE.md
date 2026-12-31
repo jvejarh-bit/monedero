@@ -30,3 +30,7 @@ El dueño pide cambios en español; respóndele en español.
 - `fixCutDates()` devuelve la fecha real a gastos antiguos guardados el día 1 con la nota "comprado el dd/mm".
 - `ui.mode`: 'month' = mes según el corte, 'cal' = mes normal (1 al último día), solo en Informe y Transacciones. Presupuesto siempre usa
   el corte. Cambia de modo con `setMode()`, no asignando `ui.mode`. No se guarda: la app parte siempre en 'month'.
+
+## Tipografía (una sola para toda la app)
+- Google Sans local (`google-sans.woff2`, 400–700). Nombres y montos: 16px, 500, `--ink`. Secundarios (nota, Quedan, /día, %): 13px, 400, `--mut`.
+- Solo los títulos van en 600. Los números principales destacan por tamaño, no por grosor. Color solo con significado (verde queda, rojo excedido).
