@@ -433,6 +433,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .bsum .bstats{margin-top:0}.bsum .bstats>div+div{border-left:0}
 /* ícono centrado en el alto de toda la fila (texto + barra) */
 .brow{grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:7px;align-items:center;padding-top:11px;padding-bottom:11px}.brow .bh{display:contents}.brow .bh>:first-child{grid-row:1/span 2;align-self:center}.brow .track{grid-column:2/-1;margin-left:0}
+.kpi>div{text-align:center}
 .bnewd{text-align:center;margin-top:10px}@media(max-width:760px){.bnewd{display:none}}/* en el teléfono, Crear presupuesto está en Ajustes */
 .cwr{display:flex;gap:8px;align-items:center;margin:2px 0 16px}.cwr .cwal{flex:1;min-width:0;margin:0}@media(max-width:374px){.wsel b{font-size:15px!important}.wsel{padding-right:26px!important}}.qop{display:none}
 @media(max-width:760px){.qop{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--sf);color:var(--ink);box-shadow:var(--sh);padding:0}.qop svg{width:21px;height:21px}.qop.on{color:var(--pri)}}
@@ -636,7 +637,14 @@ function rangeAt(n){if(ui.mode==='all')return null;const sv=ui.anchor,a=pd(sv),y
 const spentIn=(w,rg)=>txs({noq:true,wallet:w,range:rg}).filter(t=>!t.excl&&!isTr(t)&&sgn(t)<0).reduce((x,t)=>x+t.amount,0);
 function rangeDays(){const rg=range(),t=today();if(ui.mode==='all')return Math.max(1,(pd(t)-pd((S.tx.map(x=>x.date).sort()[0])||t))/864e5+1);if(rg[0]>t)return 0;const end=rg[1]<t?rg[1]:t;return Math.round((pd(end)-pd(rg[0]))/864e5)+1}
 function periodStats(w){const rg=range(),sp=spentIn(w,rg),t=today();const end=rg[1]<t?rg[1]:t;const days=ui.mode==='all'?Math.max(1,(pd(t)-pd((S.tx.map(x=>x.date).sort()[0])||t))/864e5+1):rg[0]>t?0:(pd(end)-pd(rg[0]))/864e5+1;let pr=rangeAt(-1),ongoing=rg[0]<=t&&t<=rg[1];if(pr&&ongoing){const e2=addDays(pr[0],Math.round((pd(t)-pd(rg[0]))/864e5));pr=[pr[0],e2<pr[1]?e2:pr[1]]}const prev=pr?spentIn(w,pr):null;return{sp,avg:days?sp/days:0,prev,ongoing}}
-function kpiRow(sp,prev,n,note){const lbl=({month:'Mes anterior',cal:'Mes anterior',week:'Semana anterior',year:'Año anterior'})[ui.mode]||'';let right;
+/* lo que queda de los presupuestos de la billetera elegida en el mes que se mira (o del año, si solo tiene anuales) */
+function budLeft(W){const ex=exW(),bs=S.budgets.filter(b=>W==='all'?b.wallet==='all'||!ex.has(b.wallet):b.wallet===W).map(budAt).filter(Boolean);
+ const pp=bs.some(b=>b.period!=='year')?'month':'year',rs=bs.filter(b=>(b.period==='year')===(pp==='year')).map(b=>({b,sp:budSpent(b)}));if(!rs.length)return null;
+ const top=budTree(rs),left=top.reduce((x,r)=>x+r.b.amount-r.sp,0),q=budPeriod(pp);return{left,pp,done:!q.isCur&&q.frac>=1}}
+function kpiRow(sp,prev,n,note){
+ if(ui.mode==='month'){const b=S.budgets.length?budLeft(ui.wallet):null,ov=b&&b.left<0;
+  return`<div class="card kpi"><div><small>Gastado${note||''}</small><b class="${ov?'exp':''}">${fm(sp)}</b></div>${b?`<div><small>${ov?'Te excediste en':b.done?'Te sobraron':'Te quedan'}${b.pp==='year'?' en el año':''}</small><b class="${ov?'exp':'good'}">${fm(Math.abs(b.left))}</b></div>`:`<div><small>Transacciones</small><b>${n}</b></div>`}</div>`}
+ const lbl=({month:'Mes anterior',cal:'Mes anterior',week:'Semana anterior',year:'Año anterior'})[ui.mode]||'';let right;
  if(ui.mode==='all'||prev==null)right=`<div><small>Transacciones</small><b>${n}</b></div>`;
  else{const d=prev?(sp-prev)/prev*100:0;right=`<div title="${esc(prevLabel())}"><small>${lbl}${prev?` <span class="${d>0?'exp':'good'}">${d>0?'▲':'▼'}${Math.abs(Math.round(d))}%</span>`:''}</small><b>${fm(prev)}</b></div>`}
  const good=ui.mode!=='all'&&prev!=null&&prev>0&&sp<prev;
@@ -1328,7 +1336,7 @@ document.addEventListener('click',e=>{const a=APP_MODE&&e.target.closest&&e.targ
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261231175358';
+const BUILD='20261231175752';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
