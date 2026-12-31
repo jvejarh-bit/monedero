@@ -176,11 +176,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
 .bi{fill:var(--inc)}.be{fill:var(--exp)}.gl{stroke:var(--line)}.tx{fill:var(--mut);font-size:12px;font-family:"Google Sans App",sans-serif}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.donut{display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;align-items:center}
-.dw{position:relative;width:180px;height:180px}
-.dw svg{width:100%;height:100%;transform:rotate(-90deg)}
-.dw .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.dw .c small{font-size:13px;color:var(--mut)}.dw .c b{font-size:16px;white-space:nowrap}
+
 .cl{list-style:none;margin:0;padding:0}
 .cl button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;background:none;border:0;padding:6px 4px;border-radius:8px;text-align:left;min-height:44px}
 .cl button:hover{background:var(--sf2)}
@@ -223,7 +219,7 @@ h2{font-size:19px;margin:0 0 12px;line-height:1.2}
 .set textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:12px;background:var(--sf2);padding:10px 12px;font:13px/1.45 ui-monospace,monospace;resize:vertical}
 .set .row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
-@media(max-width:600px){.grid3{grid-template-columns:1fr}.donut{grid-template-columns:1fr;justify-items:center}.donut .cl{width:100%}.gauge{grid-template-columns:1fr}}
+@media(max-width:600px){.grid3{grid-template-columns:1fr}.gauge{grid-template-columns:1fr}}
 </style>
 
 <style>
@@ -735,14 +731,13 @@ function vReport(){
  let inc=0,exp=0;list.forEach(t=>sgn(t)>0?inc+=t.amount:exp+=t.amount);
  const st=periodStats(ui.wallet);
  const cw={};const byCat=type=>{const m={};list.forEach(t=>{const c=catById(t.cat);if(c.type!==type)return;const k=ui.repPar&&c.parent?c.parent:c.id;m[k]=(m[k]||0)+t.amount;(cw[k]=cw[k]||new Set).add(t.wallet)});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
- const dd=rangeDays();const donut=(title,type,total)=>{const rows=byCat(type);if(!rows.length)return`<section class="cgrp pad rep"><h2>${title}</h2><p class="mut">Sin ${type==='exp'?'gastos':'ingresos'} en este período.</p></section>`;
-  let off=0;const C=2*Math.PI*48;const arcs=rows.map(([id,v])=>{const c=catById(id),len=v/total*C,a=`<circle cx="60" cy="60" r="48" fill="none" stroke="${col(c.color)}" stroke-width="18" stroke-dasharray="${Math.max(len-1.2,.1)} ${C}" stroke-dashoffset="${-off}"><title>${esc(c.name)}: ${fm(v)}</title></circle>`;off+=len;return a}).join('');
-  return`<section class="cgrp pad rep"><h2>${title}</h2><div class="donut"><div class="dw"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--sf2)" stroke-width="18"/>${arcs}</svg><div class="c"><small>Total</small><b class="${type}">${fm(total)}</b></div></div><ul class="cl">${rows.map(([id,v])=>{const c=catById(id);return`<li><button data-act="repcat" data-id="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/total*100)}%</em>${ui.wallet==='all'&&cw[id]?`<small class="wtag">${esc([...cw[id]].map(w=>walById(w).name).join(' · '))}</small>`:''}<i class="pbar"><i style="width:${Math.abs(v)/Math.max(...rows.map(r=>Math.abs(r[1])))*100}%;background:${col(c.color)}"></i></i></span><b>${fm(v)}${dd?`<small class="pday">${fm(Math.round(Math.abs(v)/dd))}/día</small>`:''}</b></button></li>`}).join('')}</ul></div></section>`};
+ const dd=rangeDays();const catList=(title,type,total)=>{const rows=byCat(type);if(!rows.length)return`<section class="cgrp pad rep"><h2>${title}</h2><p class="mut">Sin ${type==='exp'?'gastos':'ingresos'} en este período.</p></section>`;
+  return`<section class="cgrp pad rep"><h2>${title}</h2><ul class="cl">${rows.map(([id,v])=>{const c=catById(id);return`<li><button data-act="repcat" data-id="${esc(id)}">${bub(c.icon,c.color,c.name,'sm')}<span>${esc(c.name)}<em>${Math.round(v/total*100)}%</em>${ui.wallet==='all'&&cw[id]?`<small class="wtag">${esc([...cw[id]].map(w=>walById(w).name).join(' · '))}</small>`:''}<i class="pbar"><i style="width:${Math.abs(v)/Math.max(...rows.map(r=>Math.abs(r[1])))*100}%;background:${col(c.color)}"></i></i></span><b>${fm(v)}${dd?`<small class="pday">${fm(Math.round(Math.abs(v)/dd))}/día</small>`:''}</b></button></li>`}).join('')}</ul></section>`};
  draws=[];
  return sampleBanner()+`
  ${kpiRow(exp,st.prev,list.length)}
  <div class="cwal"><button class="${ui.repPar?'':'on'}" data-act="reppar" data-v="0">Subcategorías</button><button class="${ui.repPar?'on':''}" data-act="reppar" data-v="1">Categorías padre</button></div>
- ${donut('Gastos por categoría','exp',exp)}
+ ${catList('Gastos por categoría','exp',exp)}
  `}
 function drawBars(el,data){if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
  const narrow=W<520,pl=narrow?6:52,pr=6,pt=10,pb=24,max=Math.max(1,...data.map(d=>Math.max(d.inc,d.exp))),n=data.length,bw=(W-pl-pr)/n,ih=H-pt-pb,y=v=>pt+ih*(1-v/max);
@@ -899,7 +894,7 @@ function skel(){const r=(n,kid)=>Array.from({length:n},(_,i)=>`<div class="skr">
  const kpi=`<div class="card kpi skc"><div><i class="sk sk-s" style="width:50%"></i><i class="sk sk-b"></i></div><div><i class="sk sk-s" style="width:60%"></i><i class="sk sk-b"></i></div></div>`;
  const R=ui.route;
  if(R==='presupuesto')return`<div class="card skc" style="padding:18px;display:grid;justify-items:center;gap:12px"><i class="sk sk-b" style="width:46%;justify-self:start"></i><i class="sk" style="width:100%;height:32px;border-radius:99px"></i><i class="sk" style="width:80%"></i></div><section class="cgrp skc">${r(4)}</section>`;
- if(R==='informe')return kpi+`<section class="cgrp skc" style="padding:18px;display:grid;justify-items:center;gap:14px"><i class="sk" style="width:190px;height:190px;border-radius:50%"></i></section><section class="cgrp skc">${r(4)}</section>`;
+ if(R==='informe')return kpi+`<i class="sk skt"></i><section class="cgrp skc">${r(6)}</section>`;
  if(R==='transacciones')return kpi+`<i class="sk skt"></i><section class="cgrp skc">${r(3)}</section><i class="sk skt"></i><section class="cgrp skc">${r(2)}</section>`;
  return`<section class="cgrp skc">${r(5)}</section>`}
 function render(){
@@ -1333,7 +1328,7 @@ document.addEventListener('click',e=>{const a=APP_MODE&&e.target.closest&&e.targ
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261231174919';
+const BUILD='20261231175358';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
