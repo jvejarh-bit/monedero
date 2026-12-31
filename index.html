@@ -430,8 +430,10 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .bsum{padding:18px 20px 16px!important}
 .bhd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.bhd small{display:block;color:var(--mut);font-size:14px;line-height:1.3}.bhd b{display:block;font-size:clamp(30px,9vw,38px);font-weight:800;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bpill{flex:none;padding:6px 13px;border-radius:99px;background:var(--pris);color:var(--pri);font-weight:700;font-size:14px;white-space:nowrap}
-.bbar{height:32px;border-radius:99px;background:var(--sf2);padding:3px;margin:12px 0 14px;box-shadow:inset 0 0 0 1px var(--line)}.bbar i{display:flex;justify-content:flex-end;align-items:center;height:26px;border-radius:99px;padding:3px;box-sizing:border-box}
-.bbar em{font-style:normal;font-weight:700;font-size:14px;line-height:20px;padding:0 9px;color:#fff;text-shadow:0 0 3px rgb(0 0 0/.28);font-variant-numeric:tabular-nums}.bbar em.lt{color:#143d25;text-shadow:none}
+.bbar{display:flex;align-items:center;height:20px;border-radius:99px;background:var(--sf2);padding:0;margin:12px 0 16px;overflow:hidden}.bbar i{flex:none;display:flex;justify-content:flex-end;align-items:center;height:20px;border-radius:99px}
+.bbar em{font-style:normal;font-weight:500;font-size:13px;line-height:20px;padding:0 9px;color:var(--mut);font-variant-numeric:tabular-nums}.bbar em.in{color:#fff;font-weight:600;text-shadow:0 0 3px rgb(120 50 0/.35)}
+/* Presupuesto más suave: letra menos pesada y tinta gris oscuro en vez de negra */
+.bsum,.bgroup{--ink:light-dark(#3d4642,#d9dfdc)}.bhd b{font-weight:500}.bpill{font-weight:500}.bsum .bstats b{font-weight:500;color:var(--ink)}.brow .bh b,.brow .br b{font-weight:500;color:var(--ink)}
 .bsum .bstats{margin-top:0}.bsum .bstats>div+div{border-left:0}
 /* ícono centrado en el alto de toda la fila (texto + barra) */
 .brow{grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:7px;align-items:center;padding-top:11px;padding-bottom:11px}.brow .bh{display:contents}.brow .bh>:first-child{grid-row:1/span 2;align-self:center}.brow .track{grid-column:2/-1;margin-left:0}
@@ -806,7 +808,7 @@ function vBudget(){
  const section=pp=>{const rs=bs.filter(b=>b.period===pp).map(b=>({b,sp:budSpent(b)}));if(!rs.length)return'';const top=budTree(rs),q=budPeriod(pp);
   const lim=top.reduce((x,r)=>x+r.b.amount,0),sp=top.reduce((x,r)=>x+r.sp,0),left=lim-sp,p=Math.min(sp/lim,1),C=Math.PI*80,over=sp>lim,pn=pp==='year'?'año':'mes',done=!q.isCur&&(q.frac>=1||(pp==='year'&&q.e0<t)),pill=q.isCur?(q.daysLeft>0?q.daysLeft+' día'+(q.daysLeft===1?'':'s'):'Último día'):cap(pn)+(done?' terminado':' sin comenzar'),lab=over?'Te excediste en':done?'Te sobraron':'Te quedan',x=sp/lim;
   return`<div class="card pad bsum"><div class="bhd"><div><small>${lab}</small><b class="${over?'exp':'inc2'}">${fm(Math.abs(left))}</b></div><span class="bpill">${pill}</span></div>
-  <div class="bbar" role="img" aria-label="Gastado ${Math.round(x*100)} por ciento"><i style="width:max(${p*100}%,54px);${useBar(Math.max(x,.01),q.isCur)}"><em${x<=1&&x>(q.isCur?.42:.6)&&!(q.isCur&&x>.87)?' class="lt"':''}>${Math.round(x*100)}%</em></i></div>
+  <div class="bbar" role="img" aria-label="Gastado ${Math.round(x*100)} por ciento"><i style="width:${p>0?`max(${p*100}%,14px)`:0};${useBar(Math.max(x,.01),q.isCur)}">${x>.82?`<em class="in">${Math.round(x*100)}%</em>`:''}</i>${x>.82?'':`<em>${Math.round(x*100)}%</em>`}</div>
   <div class="bstats big${q.isCur?'':' two2'}"><div><b>${fm(lim)}</b><small>Presupuesto</small></div><div><b>${fm(sp)}</b><small>Gastado</small></div>${q.isCur?`<div><b>${fm(Math.max(left,0)/Math.max(q.daysLeft,1))}</b><small>Por día</small></div>`:''}</div>
   <div class="bnewd"><button class="btn sm pri" data-act="newbudget">${ico('plus')}Crear presupuesto</button></div></div>
   ${W==='all'?[...new Set(top.map(r=>r.b.wallet))].map(w=>{const tw=top.filter(r=>r.b.wallet===w),wl=tw.reduce((x,r)=>x+r.b.amount,0),wsp=tw.reduce((x,r)=>x+r.sp,0),wo=w==='all'?{name:'Todas las billeteras',icon:'wallet',color:'#18924d'}:walById(w);return`<div class="bwh">${bub(wo.icon,wo.color,wo.name,'sm')}<b>${esc(wo.name)}</b><span>${fm(wsp)} de ${fm(wl)}</span></div>`+tw.map(r=>`<div class="card bgroup">${row(r)+r.kids.map(k=>row(k,true)).join('')}</div>`).join('')}).join(''):top.map(r=>`<div class="card bgroup">${row(r)+r.kids.map(k=>row(k,true)).join('')}</div>`).join('')}`};
@@ -814,9 +816,9 @@ function vBudget(){
  const ps=['month','year'].filter(pp=>bs.some(b=>b.period===pp));
  return`${tabs}${ps.map(pp=>(ps.length>1?`<div class="wsec">${pp==='year'?'Anuales':'Mensuales'}</div>`:'')+section(pp)).join('')}
 `}
-/* degradado a lo largo de la línea del presupuesto: verde oscuro→claro, se une al naranjo claro cerca del 70%, naranjo claro→oscuro y rojo al llegar a 100%.
+/* degradado a lo largo de la línea del presupuesto: verde medio→claro, se une al naranjo claro cerca del 70%, naranjo claro→oscuro y rojo al llegar a 100%.
    Si se pasa, toda la línea es roja. En períodos terminados es solo verde oscuro→claro */
-const useStops=cur=>cur?[[0,[14,102,52]],[.64,[134,208,160]],[.76,[246,196,98]],[.9,[226,122,26]],[1,[207,37,48]]]:[[0,[14,102,52]],[1,[134,208,160]]];
+const useStops=cur=>cur?[[0,[84,172,120]],[.64,[150,217,175]],[.76,[248,206,122]],[.9,[236,146,62]],[1,[214,62,66]]]:[[0,[84,172,120]],[1,[150,217,175]]];
 function useColor(x,cur){if(x>1)return'var(--exp)';const st=useStops(cur);let k=1;while(k<st.length-1&&x>st[k][0])k++;const[a,ca]=st[k-1],[b,cb]=st[k],f=Math.max(0,Math.min((x-a)/(b-a),1));return'rgb('+ca.map((v,n)=>Math.round(v+(cb[n]-v)*f)).join(',')+')'}
 const useBar=(x,cur)=>x>1||!(x>0)?'background:var(--exp)':`background:linear-gradient(90deg,${useStops(cur).map(([o])=>useColor(o,cur)+' '+o*100+'%').join(',')}) 0 0/${100/x}% 100% no-repeat`;
 function openBudgetView(b0){
@@ -1331,7 +1333,7 @@ document.addEventListener('click',e=>{const a=APP_MODE&&e.target.closest&&e.targ
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261231174134';
+const BUILD='20261231174539';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
