@@ -34,3 +34,9 @@ El dueño pide cambios en español; respóndele en español.
 ## Tipografía (una sola para toda la app)
 - Google Sans local (`google-sans.woff2`, 400–700). Nombres y montos: 16px, 500, `--ink`. Secundarios (nota, Quedan, /día, %): 13px, 400, `--mut`.
 - Solo los títulos van en 600. Los números principales destacan por tamaño, no por grosor. Color solo con significado (verde queda, rojo excedido).
+
+## Difuminado superior de iOS 26 (no romper)
+- iOS difumina el borde superior de las apps instaladas salvo que haya una franja fija, opaca, de ancho completo y >10px pegada arriba: es `#edgecap`.
+  Ref.: github.com/rexdotsh/ios-pwa-top-blur. No poner elementos fijos angostos arriba al centro, ni `backdrop-filter` en `.top`.
+- `edgeNudge()` mueve la página 1px al abrir o volver, para que iOS reevalúe el borde. En el teléfono `.app` mide 100% (no 100vh) para que nada quede corrido.
+- `.top` sigue dentro de `main` (sticky). No cambiar esa estructura.

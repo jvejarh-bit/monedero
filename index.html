@@ -39,7 +39,9 @@ svg.lucide{width:20px;height:20px;flex:none}
 </style>
 </head>
 <body>
+<div id="edgecap" aria-hidden="true"></div>
 <style>
+#edgecap{display:none}
 .app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:0;height:100vh;background:var(--sf);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px;z-index:20}
 .brand{display:flex;align-items:center;gap:10px;padding:2px 10px 20px;font-weight:500;font-size:22px;font-stretch:115%;letter-spacing:-.01em}
@@ -388,6 +390,11 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
  #nav a.on,#nav a.subon{background:color-mix(in srgb,var(--pri) 15%,transparent);color:var(--pri)}
  #nav a span{display:none}
  html,body{height:100%;overflow:hidden}
+ /* Difuminado superior de iOS 26 en apps instaladas: solo desaparece si hay una franja FIJA, opaca, de ancho completo y de más de 10px pegada arriba.
+    #edgecap es esa franja (mide lo mismo que el margen de .top, no se ve). No quitarla, no hacerla transparente ni más baja. */
+ #edgecap{display:block;position:fixed;top:0;left:0;right:0;height:12px;background-color:var(--bg);z-index:11}
+ .app{min-height:0;height:100%} /* con 100vh la página medía más que la pantalla y podía quedar corrida hacia arriba */
+ html.nudge{overflow-y:auto}html.nudge body{height:calc(100% + 1px)}
  *{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
  main{height:100dvh;overflow-y:auto;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch;padding-bottom:4px}
  #view{padding-bottom:calc(var(--nb) + 140px)}
@@ -931,7 +938,7 @@ function openNewWhenReady(){if(!wantNew)return;if(!S.wallets.length)return;wantN
    Para navegar usa goTo(), no location.hash. En un navegador normal se conserva el historial. */
 const APP_MODE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 function goTo(k){if(!APP_MODE){location.hash=k;return}try{history.replaceState(null,'','#'+k)}catch(e){location.hash=k;return}route()}
-function route(){let h=location.hash.slice(1);if(h==='nuevo'){wantNew=true;h='transacciones';try{history.replaceState(null,'','#transacciones')}catch(e){}}ui.route=NAV.some(n=>n[0]===h)?h:'transacciones';if(typeof pollUpdate==='function'&&ui.started)pollUpdate();ui.started=true;if(ui.route==='presupuesto'){if(ui.mode==='cal')ui.calBack=true;setMode('month')}else if(ui.calBack&&(ui.route==='informe'||ui.route==='transacciones')){ui.calBack=false;setMode('cal')}render();window.scrollTo(0,0);openNewWhenReady()}
+function route(){let h=location.hash.slice(1);if(h==='nuevo'){wantNew=true;h='transacciones';try{history.replaceState(null,'','#transacciones')}catch(e){}}ui.route=NAV.some(n=>n[0]===h)?h:'transacciones';if(typeof pollUpdate==='function'&&ui.started)pollUpdate();ui.started=true;if(ui.route==='presupuesto'){if(ui.mode==='cal')ui.calBack=true;setMode('month')}else if(ui.calBack&&(ui.route==='informe'||ui.route==='transacciones')){ui.calBack=false;setMode('cal')}render();window.scrollTo(0,0);if(MOB())document.body.scrollTop=0;openNewWhenReady()}
 
 /* ---------- diálogos ---------- */
 function moneyInput(el){if(!el)return;const f=()=>{const d=el.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');el.value=d?Number(d).toLocaleString('es-CL'):''};f();el.addEventListener('input',f)}
@@ -939,6 +946,12 @@ function sIn(el,block){if(!el)return;let p=el.parentElement;while(p&&p!==documen
 let efT;function edgeFix(){clearTimeout(efT);efT=setTimeout(rootTop,280)}
 function edgeWatch(){if(edgeWatch.on)return;edgeWatch.on=1;const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList'&&m.target===document.body){const n=[...m.addedNodes,...m.removedNodes].some(x=>x.nodeType===1&&x.matches&&x.matches('.ask,.cpk'));if(n)return edgeFix()}else if(m.type==='attributes')return edgeFix()}});
  mo.observe(document.body,{childList:true});['#toast','#modal','#mpk'].forEach(q=>{const el=document.querySelector(q);if(el)mo.observe(el,{attributes:true,attributeFilter:['class','hidden']})})}
+/* al abrir o volver a la app, mueve la página 1px por un instante para que iOS vuelva a evaluar el borde superior (si no, el difuminado queda pegado hasta cerrar la app) */
+let ngT=0;function edgeNudge(){if(!APP_MODE||!MOB()||ngT)return;const a=document.activeElement;if(!$('#modal').hidden||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))return;
+ const h=document.documentElement,end=()=>{if(!ngT)return;clearTimeout(ngT);ngT=0;window.scrollTo(0,0);h.classList.remove('nudge');document.body.scrollTop=0};
+ h.classList.add('nudge');window.scrollTo(0,1);ngT=setTimeout(end,120);requestAnimationFrame(()=>requestAnimationFrame(end))}
+function edgeStart(){[60,700,2000].forEach(t=>setTimeout(edgeNudge,t))}
+window.addEventListener('pageshow',edgeStart);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')edgeStart()});window.addEventListener('orientationchange',edgeStart);
 function rootTop(){if(matchMedia('(max-width:760px)').matches){try{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;const mn=document.querySelector('main'),st=mn.scrollTop;mn.style.overflowY='hidden';requestAnimationFrame(()=>requestAnimationFrame(()=>{mn.style.overflowY='';mn.scrollTop=st}))}catch(e){}}}
 function modal(html,mount){edgeWatch();const m=$('#modal');if(!document.body.classList.contains('lock')&&!matchMedia('(max-width:760px)').matches){document.body.style.top=-window.scrollY+'px';document.body.classList.add('lock')}m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;m.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);mount&&mount(m.firstElementChild);m.querySelectorAll('#fa,#ba').forEach(moneyInput);const f=m.querySelector('[autofocus]')||m.querySelector('input:not([type=checkbox]),select');if(f){try{f.focus({preventScroll:true})}catch(e){f.focus()}if(document.activeElement!==f)setTimeout(()=>{try{f.focus({preventScroll:true})}catch(e){}rootTop()},40)}}
 function closeM(){const m=$('#modal');m.hidden=true;m.innerHTML='';const y=-parseInt(document.body.style.top||'0');document.body.classList.remove('lock');document.body.style.top='';if(y)window.scrollTo(0,y);rootTop()}
@@ -1344,7 +1357,7 @@ document.addEventListener('click',e=>{const a=APP_MODE&&e.target.closest&&e.targ
 
 /* ---------- inicio ---------- */
 $('#pprev').innerHTML=ico('chevron-left')||'‹';$('#pnext').innerHTML=ico('chevron-right')||'›';$('#sico').innerHTML=ico('search');$('#aico').innerHTML=ico('plus')||'+';
-const BUILD='20261231180957';
+const BUILD='20270101155458';
 let fbAuth=null,fbUser=null,unsub=null,fsDb=null,space=null,spaceIsOwner=false,requests=[],members={},reqUnsub=null,memUnsub=null,knownReq=null;
 const OWNER_EMAIL='jvejarh@gmail.com',SPACE_ID='casa';
 function gateNoAccess(u){$('#gate').hidden=false;$('#gGoogle').hidden=true;$('#gForm').hidden=true;$('#gToggle').hidden=true;$('#gReset').hidden=true;document.querySelector('#gate .or').hidden=true;$('#gNo').hidden=false;
